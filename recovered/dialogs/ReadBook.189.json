@@ -1,0 +1,30 @@
+{
+ "title": "屏幕",
+ "style": "0x40c00040",
+ "items": [
+  {
+   "id": 1045,
+   "class": "Button",
+   "text": "自定义显示模式:",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1042,
+   "class": "Static",
+   "text": "",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1117,
+   "class": "ListBox",
+   "text": "",
+   "style": "0x50010101"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000007"
+  }
+ ]
+}

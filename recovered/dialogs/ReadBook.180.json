@@ -1,0 +1,48 @@
+{
+ "title": "注册",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1105,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010080"
+  },
+  {
+   "id": 1103,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50012000"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "填写完毕！",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1096,
+   "class": "Button",
+   "text": "如何注册？",
+   "style": "0x50010000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "您的姓名",
+   "style": "0x50020000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "注册码",
+   "style": "0x50020000"
+  }
+ ]
+}

@@ -1,0 +1,138 @@
+{
+ "title": "控制",
+ "style": "0x40c00040",
+ "items": [
+  {
+   "id": 1082,
+   "class": "Button",
+   "text": "行模式(滚屏)",
+   "style": "0x50000009"
+  },
+  {
+   "id": 1083,
+   "class": "Button",
+   "text": "页模式(翻页)",
+   "style": "0x50000009"
+  },
+  {
+   "id": 1160,
+   "class": "Button",
+   "text": "双页模式",
+   "style": "0x50000009"
+  },
+  {
+   "id": 1070,
+   "class": "Button",
+   "text": "打开文件使用标准Windows窗口",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1078,
+   "class": "Button",
+   "text": "启动时自动装入文件",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1176,
+   "class": "Button",
+   "text": "不记录文件信息",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1145,
+   "class": "Button",
+   "text": "BIG5码自动识别",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1074,
+   "class": "Button",
+   "text": "防病毒校验",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1084,
+   "class": "Button",
+   "text": "高速翻页",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1134,
+   "class": "Button",
+   "text": "最高限速",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1181,
+   "class": "Button",
+   "text": " 圆整字体边角",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1045,
+   "class": "Button",
+   "text": "气泡工具提示",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1113,
+   "class": "Button",
+   "text": "全屏时隐藏滑动条",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1114,
+   "class": "Button",
+   "text": "文件框架处于右边",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1135,
+   "class": "Button",
+   "text": "文件框架中不预览",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1115,
+   "class": "Button",
+   "text": "回车键与空格键功能交换",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1146,
+   "class": "Button",
+   "text": "保留移动介质中的文件信息(软驱、光驱...)",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1165,
+   "class": "Button",
+   "text": "删除文件时不送进\"回收站\"",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1166,
+   "class": "Button",
+   "text": "根据字数自动微调速度",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1167,
+   "class": "Button",
+   "text": "滚屏时隐藏鼠标",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1177,
+   "class": "Button",
+   "text": "快速启动",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1116,
+   "class": "Button",
+   "text": "自动判断是否使用IE浏览器",
+   "style": "0x50010003"
+  }
+ ]
+}

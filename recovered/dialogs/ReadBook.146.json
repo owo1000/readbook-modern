@@ -1,0 +1,36 @@
+{
+ "title": "查找",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1046,
+   "class": "ComboBox",
+   "text": "",
+   "style": "0x50010302"
+  },
+  {
+   "id": 1001,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50000300"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "就这样",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "才不呢!",
+   "style": "0x50010000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "(?统配)",
+   "style": "0x50020000"
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "title": "New",
+ "style": "0x80c800c4",
+ "items": [
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "&New ",
+   "style": "0x50000000"
+  },
+  {
+   "id": 100,
+   "class": "ListBox",
+   "text": "",
+   "style": "0x50010001"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "OK",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "Cancel",
+   "style": "0x50010000"
+  },
+  {
+   "id": 57670,
+   "class": "Button",
+   "text": "&Help",
+   "style": "0x50010000"
+  }
+ ]
+}

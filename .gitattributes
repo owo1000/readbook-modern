@@ -1,0 +1,24 @@
+* text=auto
+
+# 源码统一 LF，避免 Windows/Linux 混用时整文件 diff
+*.js      text eol=lf
+*.css     text eol=lf
+*.html    text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+*.yml     text eol=lf
+*.cpp     text eol=lf
+*.h       text eol=lf
+*.py      text eol=lf
+
+# Windows 脚本与工程文件用 CRLF（PowerShell 5.1 对无 BOM 的 UTF-8 支持很差，仓库里已存 UTF-8 BOM）
+*.ps1     text eol=crlf
+*.rc      text eol=crlf
+*.manifest text eol=crlf
+
+# 二进制
+*.png     binary
+*.ico     binary
+*.exe     binary
+*.nupkg   binary
+*.lib     binary

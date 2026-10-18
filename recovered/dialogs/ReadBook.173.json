@@ -1,0 +1,36 @@
+{
+ "title": "",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "就这么办",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "不",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1045,
+   "class": "Button",
+   "text": "由ReadBOOK自动判断",
+   "style": "0x50010003"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "",
+   "style": "0x5000000e"
+  },
+  {
+   "id": 1092,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50011805"
+  }
+ ]
+}

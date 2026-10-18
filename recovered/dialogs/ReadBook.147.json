@@ -1,0 +1,36 @@
+{
+ "title": "历史文件",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1047,
+   "class": "ListBox",
+   "text": "",
+   "style": "0x50010901"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "再看她一眼",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "走人",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1048,
+   "class": "Button",
+   "text": "删除信息",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1093,
+   "class": "msctls_updown32",
+   "text": "Spin1",
+   "style": "0x50000020"
+  }
+ ]
+}

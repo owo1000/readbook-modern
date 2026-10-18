@@ -1,0 +1,78 @@
+{
+ "title": "文件列表",
+ "style": "0x80c80040",
+ "items": [
+  {
+   "id": 1063,
+   "class": "SysListView32",
+   "text": "List1",
+   "style": "0x50010189"
+  },
+  {
+   "id": 0,
+   "class": "SysHeader32",
+   "text": "",
+   "style": "0x500000c2"
+  },
+  {
+   "id": 3,
+   "class": "Button",
+   "text": "全部打开",
+   "style": "0x58010000"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "打开",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1064,
+   "class": "ComboBox",
+   "text": "",
+   "style": "0x58010202"
+  },
+  {
+   "id": 1001,
+   "class": "Edit",
+   "text": "",
+   "style": "0x58000300"
+  },
+  {
+   "id": 1111,
+   "class": "Button",
+   "text": "",
+   "style": "0x58010040"
+  },
+  {
+   "id": 1110,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": 1109,
+   "class": "Button",
+   "text": "",
+   "style": "0x58010040"
+  },
+  {
+   "id": 1112,
+   "class": "Button",
+   "text": "…",
+   "style": "0x58010040"
+  },
+  {
+   "id": 1093,
+   "class": "msctls_updown32",
+   "text": "Spin1",
+   "style": "0x50000020"
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "title": "怎么注册呢？",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "原来如此",
+   "style": "0x50010001"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "为什么",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1102,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50210844"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "注册方法：",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1097,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50210804"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "汇款地址：",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1098,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "收款人姓名：",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "注册费用：",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "注意事项：",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1099,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": 1100,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010804"
+  },
+  {
+   "id": 1101,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "要注册？",
+   "style": "0x50020000"
+  }
+ ]
+}

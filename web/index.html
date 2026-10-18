@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReadBook 现代版 · 中文阅读器</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="app" data-mode="scroll">
+  <header class="topbar">
+    <div class="brand" title="ReadBook 1.5 的现代化重写实现">
+      <span class="logo">读</span>
+      <span class="name">ReadBook</span>
+      <span class="ver">现代版</span>
+    </div>
+
+    <div class="tools">
+      <button id="btnOpen" class="btn primary" title="打开文件 (Ctrl+O)">打开文件</button>
+      <button id="btnPaste" class="btn" title="把剪贴板内容当作一本书打开 (Ctrl+V)">打开剪贴板</button>
+      <button id="btnShelf" class="btn" title="书架 / 文件框架 (`)">书架</button>
+      <span class="sep"></span>
+      <label class="field" title="文本编码；auto 为自动判断（原版「自动判断编码」）">
+        <span>编码</span>
+        <select id="selEncoding"></select>
+      </label>
+      <label class="field" title="阅读模式：行模式(滚屏) / 页模式(翻页) / 双页模式">
+        <span>模式</span>
+        <select id="selMode">
+          <option value="scroll">行模式（滚屏）</option>
+          <option value="page">页模式（翻页）</option>
+          <option value="double">双页模式</option>
+        </select>
+      </label>
+      <label class="field" title="字号档位（对应原版 Alt+1~5）">
+        <span>字号</span>
+        <select id="selSize"></select>
+      </label>
+      <label class="field" title="阅读方案（原版「Project」外观方案）">
+        <span>方案</span>
+        <select id="selTheme"></select>
+      </label>
+      <span class="sep"></span>
+      <button id="btnAuto" class="btn" title="自动滚屏（Esc 停止，1~9 调速，← → / + - 微调）">自动滚屏</button>
+      <button id="btnFind" class="btn" title="查找 (Ctrl+F)">查找</button>
+      <button id="btnStats" class="btn" title="阅读统计 (Ctrl+Alt+R)">统计</button>
+      <button id="btnSettings" class="btn" title="设置 (Ctrl+Alt+S)">设置</button>
+      <button id="btnHelp" class="btn" title="帮助与快捷键">?</button>
+    </div>
+  </header>
+
+  <aside id="shelf" class="shelf" hidden>
+    <div class="shelf-head">
+      <strong>我的书架</strong>
+      <button id="btnShelfClose" class="icon" title="关闭">×</button>
+    </div>
+    <div class="shelf-actions">
+      <input id="shelfFilter" type="search" placeholder="筛选书名…">
+    </div>
+    <ul id="shelfList" class="shelf-list"></ul>
+    <div class="shelf-foot">
+      <span id="shelfMeta" class="muted"></span>
+    </div>
+  </aside>
+
+  <main id="reader" class="reader">
+    <div id="paper" class="paper"></div>
+    <div id="empty" class="empty-state">
+      <h1>ReadBook <span class="muted">现代版</span></h1>
+      <p>把 <code>.txt</code> / <code>.html</code> / 任意文本文件拖到这里，或点击「打开文件」。</p>
+      <ul class="tips">
+        <li>编码自动识别：UTF-8 / UTF-16 / GB18030(GBK/GB2312) / Big5</li>
+        <li>还原原版 21 套外观方案，并新增 4 套现代方案</li>
+        <li>书架、阅读位置、书签、阅读统计全部本地保存</li>
+        <li>快捷键沿用原版：空格翻页、1~9 调速、` 书架、Esc 停止滚屏</li>
+      </ul>
+      <p class="muted small">按 <kbd>?</kbd> 或点右上角「?」查看完整快捷键与功能对照。</p>
+    </div>
+    <div id="dropzone" class="dropzone">松手即可打开</div>
+  </main>
+
+  <footer id="statusbar" class="statusbar">
+    <span id="stFile" class="st-file">未打开文件</span>
+    <span class="st-spacer"></span>
+    <span id="stEncoding" class="st-item" title="编码">—</span>
+    <span id="stLines" class="st-item" title="行数 / 字数">—</span>
+    <span id="stPos" class="st-item" title="阅读位置">—</span>
+    <span id="stSpeed" class="st-item" title="自动滚屏速度">速度 —</span>
+    <span id="stReading" class="st-item" title="本次阅读时长">—</span>
+  </footer>
+
+  <!-- ===== 查找条 ===== -->
+  <div id="findbar" class="findbar" hidden>
+    <input id="findInput" type="search" placeholder="查找内容（支持 ? 与 * 通配）">
+    <label class="chk"><input id="findWild" type="checkbox"> 通配 (?*)</label>
+    <label class="chk"><input id="findCase" type="checkbox"> 区分大小写</label>
+    <span id="findCount" class="muted small">—</span>
+    <button id="findPrev" class="btn small">上一个</button>
+    <button id="findNext" class="btn small">下一个</button>
+    <button id="findClose" class="icon">×</button>
+  </div>
+
+  <!-- ===== 对话框 ===== -->
+  <div id="modalRoot" class="modal-root" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div id="modal" class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <strong id="modalTitle">标题</strong>
+        <button class="icon" data-close="1">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFoot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="restTip" class="rest-tip" hidden>
+    <strong>已经阅读 45 分钟</strong>
+    <p>原版 ReadBook 的「阅读时间」插件会在此时提醒休息。站起来走走，喝口水。</p>
+    <button id="restOk" class="btn primary">知道了</button>
+  </div>
+
+  <input id="fileInput" type="file" accept=".txt,.text,.html,.htm,.md,.log,.ini,.csv,.json,text/*" multiple hidden>
+  <input id="importInput" type="file" accept=".ini,.txt" hidden>
+</div>
+
+<script src="js/data/themes.js"></script>
+<script src="js/core/encoding.js"></script>
+<script src="js/core/theme.js"></script>
+<script src="js/core/doc.js"></script>
+<script src="js/core/search.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/shortcuts.js"></script>
+<script src="js/ui/app.js"></script>
+</body>
+</html>

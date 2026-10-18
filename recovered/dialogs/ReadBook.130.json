@@ -1,0 +1,78 @@
+{
+ "title": "",
+ "style": "0x40000040",
+ "items": [
+  {
+   "id": 1006,
+   "class": "ComboBox",
+   "text": "",
+   "style": "0x50010242"
+  },
+  {
+   "id": 1001,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50000380"
+  },
+  {
+   "id": 1008,
+   "class": "Button",
+   "text": "",
+   "style": "0x50010040"
+  },
+  {
+   "id": 57601,
+   "class": "Button",
+   "text": "",
+   "style": "0x50018040"
+  },
+  {
+   "id": 57602,
+   "class": "Button",
+   "text": "",
+   "style": "0x50010040"
+  },
+  {
+   "id": 32771,
+   "class": "Button",
+   "text": "",
+   "style": "0x50010040"
+  },
+  {
+   "id": 1004,
+   "class": "Button",
+   "text": "",
+   "style": "0x50010040"
+  },
+  {
+   "id": 57636,
+   "class": "Button",
+   "text": "",
+   "style": "0x50010040"
+  },
+  {
+   "id": 32790,
+   "class": "Button",
+   "text": "2",
+   "style": "0x50010040"
+  },
+  {
+   "id": 32845,
+   "class": "Button",
+   "text": "",
+   "style": "0x50010040"
+  },
+  {
+   "id": 32846,
+   "class": "Button",
+   "text": "",
+   "style": "0x50010040"
+  },
+  {
+   "id": 1182,
+   "class": "Button",
+   "text": "",
+   "style": "0x50011043"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "title": "安装ReadBOOK",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "安装",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 57670,
+   "class": "Button",
+   "text": "帮助",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1047,
+   "class": "Button",
+   "text": "建立程序组",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1046,
+   "class": "Button",
+   "text": "将图标加到开始菜单",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1045,
+   "class": "Button",
+   "text": "将图标加到桌面上",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1057,
+   "class": "Button",
+   "text": "将图标加到“发送到”菜单",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1169,
+   "class": "Button",
+   "text": "将图标加到“收藏”菜单",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1048,
+   "class": "Button",
+   "text": "“ReadBOOK”加入到右键菜单",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1049,
+   "class": "Button",
+   "text": "“收藏书架”加入到右键菜单",
+   "style": "0x50010003"
+  },
+  {
+   "id": -1,
+   "class": "Button",
+   "text": "修改注册表的选项",
+   "style": "0x50000007"
+  },
+  {
+   "id": -1,
+   "class": "Button",
+   "text": "不修改注册表的选项",
+   "style": "0x50000007"
+  },
+  {
+   "id": 1178,
+   "class": "Button",
+   "text": "更改所在目录的图标",
+   "style": "0x50010003"
+  }
+ ]
+}

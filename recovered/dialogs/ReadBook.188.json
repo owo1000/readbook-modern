@@ -1,0 +1,126 @@
+{
+ "title": "外观",
+ "style": "0x40c00040",
+ "items": [
+  {
+   "id": 1075,
+   "class": "ComboBox",
+   "text": "",
+   "style": "0x50010203"
+  },
+  {
+   "id": 1076,
+   "class": "Button",
+   "text": "另存...",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1079,
+   "class": "ComboBox",
+   "text": "",
+   "style": "0x50010203"
+  },
+  {
+   "id": 1071,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010080"
+  },
+  {
+   "id": 1038,
+   "class": "msctls_updown32",
+   "text": "Spin2",
+   "style": "0x50000020"
+  },
+  {
+   "id": 1025,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50012000"
+  },
+  {
+   "id": 1037,
+   "class": "msctls_updown32",
+   "text": "Spin2",
+   "style": "0x50000020"
+  },
+  {
+   "id": 1019,
+   "class": "Button",
+   "text": "字体",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1011,
+   "class": "Button",
+   "text": "色",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1012,
+   "class": "Button",
+   "text": "背景色",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1009,
+   "class": "Button",
+   "text": "水线色",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1024,
+   "class": "Button",
+   "text": "显示水线",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1010,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000007"
+  },
+  {
+   "id": 1013,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000007"
+  },
+  {
+   "id": 1014,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000007"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "行间距",
+   "style": "0x50020000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "边距",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1077,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000007"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "方案",
+   "style": "0x50020000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "大小",
+   "style": "0x50020000"
+  }
+ ]
+}

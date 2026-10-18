@@ -1,0 +1,24 @@
+{
+ "title": "书中的书签",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1056,
+   "class": "ListBox",
+   "text": "",
+   "style": "0x50010103"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "就是它",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  }
+ ]
+}

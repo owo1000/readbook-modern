@@ -1,0 +1,24 @@
+{
+ "title": "",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1107,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010080"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "完事",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "title": "插件",
+ "style": "0x40c00040",
+ "items": [
+  {
+   "id": 1136,
+   "class": "SysListView32",
+   "text": "List1",
+   "style": "0x5001800d"
+  },
+  {
+   "id": 0,
+   "class": "SysHeader32",
+   "text": "",
+   "style": "0x500000c0"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000007"
+  },
+  {
+   "id": 1138,
+   "class": "Button",
+   "text": "重置(&R)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1140,
+   "class": "Button",
+   "text": "禁用(&F)",
+   "style": "0x58010000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "插件列表",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1139,
+   "class": "Button",
+   "text": "设置(&S)",
+   "style": "0x58010000"
+  }
+ ]
+}

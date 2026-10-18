@@ -1,0 +1,18 @@
+{
+ "title": "帮助",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1056,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50210904"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "懂了",
+   "style": "0x50010001"
+  }
+ ]
+}

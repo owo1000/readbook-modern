@@ -1,0 +1,60 @@
+{
+ "title": "文件信息",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1021,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "知道了",
+   "style": "0x50010001"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "文件:",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "长度:",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "行数:",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1022,
+   "class": "Static",
+   "text": "0",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1023,
+   "class": "Static",
+   "text": "0",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "书签数:",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1055,
+   "class": "Static",
+   "text": "0",
+   "style": "0x50020000"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "title": "ReadBook正在清理信息库",
+ "style": "0x80c000c0",
+ "items": [
+  {
+   "id": 1167,
+   "class": "msctls_progress32",
+   "text": "",
+   "style": "0x50000001"
+  }
+ ]
+}

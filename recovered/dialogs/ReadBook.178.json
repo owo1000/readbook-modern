@@ -1,0 +1,24 @@
+{
+ "title": "索易中文软件联盟",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "知道了",
+   "style": "0x50010001"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "    “索易共享软件联盟”是由上海热线索易电子刊物发起并组织、旨在促进中文共享软件发展，倡导有偿使用共享软件的机构。",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "http://shareware.soim.com",
+   "style": "0x50020000"
+  }
+ ]
+}

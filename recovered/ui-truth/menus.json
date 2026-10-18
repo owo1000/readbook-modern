@@ -1,0 +1,1751 @@
+{
+ "PlayMidi": {
+  "101": [
+   {
+    "text": "打开Midi文件(&O)",
+    "state": "0x0",
+    "id": 40002
+   },
+   {
+    "text": "播放(&P)",
+    "state": "0x0",
+    "id": 40001
+   },
+   {
+    "text": "暂停(&T)",
+    "state": "0x0",
+    "id": 40003
+   },
+   {
+    "text": "停止(&S)",
+    "state": "0x0",
+    "id": 40004
+   }
+  ]
+ },
+ "ReadBook": {
+  "128": [
+   {
+    "text": "文件(&F)",
+    "state": "0x1610",
+    "id": null,
+    "sub": [
+     {
+      "text": "文件列表(&L)...\tCtrl+O",
+      "state": "0x0",
+      "id": 32820
+     },
+     {
+      "text": "打开文件(&O)...",
+      "state": "0x0",
+      "id": 32821
+     },
+     {
+      "text": "打开剪贴板(&J)\tCtrl+V",
+      "state": "0x0",
+      "id": 32902
+     },
+     {
+      "text": "关闭(&C)\tCtrl+X",
+      "state": "0x0",
+      "id": 57602
+     },
+     {
+      "text": "存盘(&S)\tCtrl+S",
+      "state": "0x0",
+      "id": 32900
+     },
+     {
+      "text": "另存为(&A)...",
+      "state": "0x0",
+      "id": 57604
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "合并文件(&U)",
+      "state": "0x0",
+      "id": 32935
+     },
+     {
+      "text": "打开多个文件(&M)...",
+      "state": "0x0",
+      "id": 32932
+     },
+     {
+      "text": "增加打开文件(&F)",
+      "state": "0x0",
+      "id": 32936
+     },
+     {
+      "text": "调整文件次序(&R)",
+      "state": "0x0",
+      "id": 32933
+     },
+     {
+      "text": "合并存盘(&A)",
+      "state": "0x0",
+      "id": 32934
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "文件信息(&I)\tCtrl+I",
+      "state": "0x0",
+      "id": 32783
+     },
+     {
+      "text": "删除当前文件(&D)",
+      "state": "0x0",
+      "id": 32832
+     },
+     {
+      "text": "当前文件改名(&R)",
+      "state": "0x0",
+      "id": 32912
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "ID_FILE_PRINT_NULL",
+      "state": "0x0",
+      "id": 32906
+     },
+     {
+      "text": "按序号次序打开",
+      "state": "0x210",
+      "id": null,
+      "sub": [
+       {
+        "text": "上一个文件(&F)\tCtrl+[",
+        "state": "0x0",
+        "id": 32845
+       },
+       {
+        "text": "下一个文件(&N)\tCtrl+]",
+        "state": "0x0",
+        "id": 32846
+       }
+      ]
+     },
+     {
+      "text": "曾经打开的文件",
+      "state": "0x210",
+      "id": null,
+      "sub": [
+       {
+        "text": "",
+        "state": "0x803",
+        "id": 0
+       },
+       {
+        "text": "更多的(&M)...\tCtrl+R",
+        "state": "0x0",
+        "id": 32791
+       }
+      ]
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "退出(&X)\tAlt+X",
+      "state": "0x0",
+      "id": 57665
+     }
+    ]
+   },
+   {
+    "text": "编辑(&E)",
+    "state": "0xd10",
+    "id": null,
+    "sub": [
+     {
+      "text": "复制(&C)\tCtrl+C",
+      "state": "0x0",
+      "id": 57634
+     },
+     {
+      "text": "局部编辑(&E)",
+      "state": "0x0",
+      "id": 32853
+     },
+     {
+      "text": "外部编辑器(&O)\tCtrl+E",
+      "state": "0x0",
+      "id": 32939
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "全选(&A)\tCtrl+A",
+      "state": "0x0",
+      "id": 32854
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "查找(&F)\tCtrl+F",
+      "state": "0x0",
+      "id": 57636
+     },
+     {
+      "text": "查找下一个(&C)\tF3",
+      "state": "0x0",
+      "id": 32790
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "增加书签(&Q)\tCtrl+Q",
+      "state": "0x0",
+      "id": 1008
+     },
+     {
+      "text": "书签(&S)\tAlt+F2",
+      "state": "0x0",
+      "id": 32899
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "历史文件管理(&M)\tCTRL+R",
+      "state": "0x0",
+      "id": 32791
+     }
+    ]
+   },
+   {
+    "text": "视图(&V)",
+    "state": "0x1110",
+    "id": null,
+    "sub": [
+     {
+      "text": "题目(&M)\tCtrl+W",
+      "state": "0x0",
+      "id": 32785
+     },
+     {
+      "text": "工具(&T)\tCtrl+T",
+      "state": "0x0",
+      "id": 59392
+     },
+     {
+      "text": "控制(&K)\tCtrl+K",
+      "state": "0x0",
+      "id": 32786
+     },
+     {
+      "text": "文件(&F)\t`",
+      "state": "0x0",
+      "id": 32838
+     },
+     {
+      "text": "水线(&L)\tCtrl+L",
+      "state": "0x0",
+      "id": 1024
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "全屏显示(&F)\tTab",
+      "state": "0x0",
+      "id": 32834
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "卷动(&P)\tEnter",
+      "state": "0x0",
+      "id": 32773
+     },
+     {
+      "text": "鼠标控制(&M)\tCtrl+M",
+      "state": "0x0",
+      "id": 32809
+     },
+     {
+      "text": "使用IE浏览器",
+      "state": "0x1",
+      "id": 32945
+     },
+     {
+      "text": "速度",
+      "state": "0x210",
+      "id": null,
+      "sub": [
+       {
+        "text": "加速(&A)\t+",
+        "state": "0x0",
+        "id": 32803
+       },
+       {
+        "text": "减速(&S)\t-",
+        "state": "0x0",
+        "id": 32804
+       }
+      ]
+     },
+     {
+      "text": "转换",
+      "state": "0x310",
+      "id": null,
+      "sub": [
+       {
+        "text": "智能分段(&F)\tCtrl + Enter",
+        "state": "0x0",
+        "id": 32806
+       },
+       {
+        "text": "BIG5(&B)\tCtrl+B",
+        "state": "0x0",
+        "id": 32807
+       },
+       {
+        "text": "HTML(&H)\tCtrl+H",
+        "state": "0x0",
+        "id": 32808
+       }
+      ]
+     },
+     {
+      "text": "字体大小",
+      "state": "0x510",
+      "id": null,
+      "sub": [
+       {
+        "text": "最大(&G)\t\tAlt+1",
+        "state": "0x0",
+        "id": 32815
+       },
+       {
+        "text": "较大(&L)\t\tAlt+2",
+        "state": "0x0",
+        "id": 32816
+       },
+       {
+        "text": "中(&M)\t\tAlt+3",
+        "state": "0x0",
+        "id": 32817
+       },
+       {
+        "text": "较小(&S)\t\tAlt+4",
+        "state": "0x0",
+        "id": 32818
+       },
+       {
+        "text": "最小(&A)\t\tAlt+5",
+        "state": "0x0",
+        "id": 32819
+       }
+      ]
+     },
+     {
+      "text": "显示",
+      "state": "0x410",
+      "id": null,
+      "sub": [
+       {
+        "text": "简体显示",
+        "state": "0x0",
+        "id": 32919
+       },
+       {
+        "text": "繁体显示",
+        "state": "0x0",
+        "id": 32920
+       },
+       {
+        "text": "",
+        "state": "0x803",
+        "id": 0
+       },
+       {
+        "text": "原码显示",
+        "state": "0x0",
+        "id": 32922
+       }
+      ]
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "配置(&O)\tAlt+S",
+      "state": "0x0",
+      "id": 32771
+     }
+    ]
+   },
+   {
+    "text": "收藏(&A)",
+    "state": "0x310",
+    "id": null,
+    "sub": [
+     {
+      "text": "添加到收藏书架(&A)\tCtrl+D",
+      "state": "0x0",
+      "id": 32855
+     },
+     {
+      "text": "整理书架(&O)...",
+      "state": "0x0",
+      "id": 32857
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     }
+    ]
+   },
+   {
+    "text": "帮助(&H)",
+    "state": "0x910",
+    "id": null,
+    "sub": [
+     {
+      "text": "帮助(&H)\tF1",
+      "state": "0x0",
+      "id": 57670
+     },
+     {
+      "text": "如何注册(&?)",
+      "state": "0x0",
+      "id": 32849
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "写信给作者(&E)",
+      "state": "0x0",
+      "id": 32929
+     },
+     {
+      "text": "到 &ReadBOOK 的主页",
+      "state": "0x0",
+      "id": 32928
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "网上付费注册(&O)",
+      "state": "0x0",
+      "id": 32943
+     },
+     {
+      "text": "填写注册码(&R)",
+      "state": "0x0",
+      "id": 32848
+     },
+     {
+      "text": "关于(&A)ReadBook...",
+      "state": "0x0",
+      "id": 57664
+     }
+    ]
+   }
+  ],
+  "132": [
+   {
+    "text": "NULL",
+    "state": "0x1c10",
+    "id": null,
+    "sub": [
+     {
+      "text": "play",
+      "state": "0x0",
+      "id": 1004
+     },
+     {
+      "text": "play",
+      "state": "0x0",
+      "id": 57603
+     },
+     {
+      "text": "DOWN",
+      "state": "0x0",
+      "id": 32774
+     },
+     {
+      "text": "UP",
+      "state": "0x0",
+      "id": 32775
+     },
+     {
+      "text": "pgdn",
+      "state": "0x0",
+      "id": 32776
+     },
+     {
+      "text": "pgup",
+      "state": "0x0",
+      "id": 32777
+     },
+     {
+      "text": "home",
+      "state": "0x0",
+      "id": 32778
+     },
+     {
+      "text": "end",
+      "state": "0x0",
+      "id": 32779
+     },
+     {
+      "text": "goto Here",
+      "state": "0x0",
+      "id": 32780
+     },
+     {
+      "text": "Addbook",
+      "state": "0x0",
+      "id": 1008
+     },
+     {
+      "text": "autoopen",
+      "state": "0x0",
+      "id": 32784
+     },
+     {
+      "text": "delenter",
+      "state": "0x0",
+      "id": 1028
+     },
+     {
+      "text": "html",
+      "state": "0x0",
+      "id": 1045
+     },
+     {
+      "text": "big5",
+      "state": "0x0",
+      "id": 1029
+     },
+     {
+      "text": "MouseCon",
+      "state": "0x0",
+      "id": 1031
+     },
+     {
+      "text": "到达(&G)\tCtrl+G",
+      "state": "0x0",
+      "id": 32788
+     },
+     {
+      "text": "zoom out",
+      "state": "0x0",
+      "id": 32811
+     },
+     {
+      "text": "z in",
+      "state": "0x0",
+      "id": 32812
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32258
+     },
+     {
+      "text": "ID_FILE_RECENT",
+      "state": "0x0",
+      "id": 32822
+     },
+     {
+      "text": "ID_VERIFY_RELEASE",
+      "state": "0x0",
+      "id": 32850
+     },
+     {
+      "text": "ID_VERIFY_RELEASE_ERROR",
+      "state": "0x0",
+      "id": 32851
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 42000
+     },
+     {
+      "text": "ID_PLAY",
+      "state": "0x0",
+      "id": 32909
+     },
+     {
+      "text": "ID_STOP",
+      "state": "0x0",
+      "id": 32910
+     },
+     {
+      "text": "ID_FILE_RENAME_MESSAGE",
+      "state": "0x0",
+      "id": 32917
+     },
+     {
+      "text": "ID_FILE_CLOSE_CLEAR",
+      "state": "0x0",
+      "id": 32918
+     },
+     {
+      "text": "ID_SHOW_MIN",
+      "state": "0x0",
+      "id": 32923
+     }
+    ]
+   },
+   {
+    "text": "NULL2",
+    "state": "0x1410",
+    "id": null,
+    "sub": [
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32792
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32793
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32794
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32795
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32796
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32797
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32798
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32799
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32800
+     },
+     {
+      "text": " ",
+      "state": "0x0",
+      "id": 32801
+     },
+     {
+      "text": "IDC_FONT_SIZE",
+      "state": "0x0",
+      "id": 1069
+     },
+     {
+      "text": "NextPage",
+      "state": "0x0",
+      "id": 32833
+     },
+     {
+      "text": "highSpeed",
+      "state": "0x0",
+      "id": 32835
+     },
+     {
+      "text": "ID_FILE_BAR_RESET",
+      "state": "0x0",
+      "id": 32839
+     },
+     {
+      "text": "fbn",
+      "state": "0x0",
+      "id": 32840
+     },
+     {
+      "text": "fbd",
+      "state": "0x0",
+      "id": 32842
+     },
+     {
+      "text": "fbu",
+      "state": "0x0",
+      "id": 32841
+     },
+     {
+      "text": "fb P",
+      "state": "0x0",
+      "id": 32843
+     },
+     {
+      "text": "Fb_enter",
+      "state": "0x0",
+      "id": 32844
+     },
+     {
+      "text": "SWAP_HORIZONTAL",
+      "state": "0x0",
+      "id": 32940
+     }
+    ]
+   },
+   {
+    "text": "speed",
+    "state": "0x910",
+    "id": null,
+    "sub": [
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32823
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32824
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32825
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32826
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32827
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32828
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32829
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32830
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32831
+     }
+    ]
+   },
+   {
+    "text": "a",
+    "state": "0x2810",
+    "id": null,
+    "sub": [
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32858
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32859
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32860
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32861
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32862
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32863
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32864
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32865
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32866
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32867
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32868
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32869
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32870
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32871
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32872
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32873
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32874
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32875
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32876
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32877
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32878
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32879
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32880
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32881
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32882
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32883
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32884
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32885
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32886
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32887
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32888
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32889
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32890
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32891
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32892
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32893
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32894
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32895
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32896
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 32897
+     }
+    ]
+   },
+   {
+    "text": "aaa",
+    "state": "0x210",
+    "id": null,
+    "sub": [
+     {
+      "text": "索易共享软件联盟(&S)",
+      "state": "0x0",
+      "id": 32847
+     },
+     {
+      "text": "About   &Soim",
+      "state": "0x0",
+      "id": 32847
+     }
+    ]
+   }
+  ],
+  "167": [
+   {
+    "text": "Pop",
+    "state": "0x510",
+    "id": null,
+    "sub": [
+     {
+      "text": "最大(&G)\t\tAlt+1",
+      "state": "0x0",
+      "id": 32815
+     },
+     {
+      "text": "较大(&L)\t\tAlt+2",
+      "state": "0x0",
+      "id": 32816
+     },
+     {
+      "text": "中(&M)\t\tAlt+3",
+      "state": "0x0",
+      "id": 32817
+     },
+     {
+      "text": "较小(&S)\t\tAlt+4",
+      "state": "0x0",
+      "id": 32818
+     },
+     {
+      "text": "最小(&A)\t\tAlt+5",
+      "state": "0x0",
+      "id": 32819
+     }
+    ]
+   }
+  ],
+  "168": [
+   {
+    "text": "&File",
+    "state": "0x1610",
+    "id": null,
+    "sub": [
+     {
+      "text": "&List file...\tCtrl+O",
+      "state": "0x0",
+      "id": 32820
+     },
+     {
+      "text": "&Open file",
+      "state": "0x0",
+      "id": 32821
+     },
+     {
+      "text": "Ope&n Clipboard\tCtrl+V",
+      "state": "0x0",
+      "id": 32902
+     },
+     {
+      "text": "&Close\tCtrl+X",
+      "state": "0x0",
+      "id": 57602
+     },
+     {
+      "text": "Save\tCtrl+S",
+      "state": "0x0",
+      "id": 32900
+     },
+     {
+      "text": "Save &As...",
+      "state": "0x0",
+      "id": 57604
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "&Unite File",
+      "state": "0x0",
+      "id": 32935
+     },
+     {
+      "text": "Open &MultFile...",
+      "state": "0x0",
+      "id": 32932
+     },
+     {
+      "text": "Add &File",
+      "state": "0x0",
+      "id": 32936
+     },
+     {
+      "text": "File&Rank",
+      "state": "0x0",
+      "id": 32933
+     },
+     {
+      "text": "MultFile S&ave",
+      "state": "0x0",
+      "id": 32934
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "&Info\tCtrl+I",
+      "state": "0x0",
+      "id": 32783
+     },
+     {
+      "text": "&Delete this file",
+      "state": "0x0",
+      "id": 32832
+     },
+     {
+      "text": "&Rename",
+      "state": "0x0",
+      "id": 32912
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "ID_FILE_PRINT_NULL",
+      "state": "0x0",
+      "id": 32906
+     },
+     {
+      "text": "&File",
+      "state": "0x210",
+      "id": null,
+      "sub": [
+       {
+        "text": "&Before\tCtrl+[",
+        "state": "0x0",
+        "id": 32845
+       },
+       {
+        "text": "&Next\tCtrl+]",
+        "state": "0x0",
+        "id": 32846
+       }
+      ]
+     },
+     {
+      "text": "Recent",
+      "state": "0x210",
+      "id": null,
+      "sub": [
+       {
+        "text": "",
+        "state": "0x803",
+        "id": 0
+       },
+       {
+        "text": "&More...\tCtrl+R",
+        "state": "0x0",
+        "id": 32791
+       }
+      ]
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "E&xit\tAlt+X",
+      "state": "0x0",
+      "id": 57665
+     }
+    ]
+   },
+   {
+    "text": "&Edit",
+    "state": "0xd10",
+    "id": null,
+    "sub": [
+     {
+      "text": "&Copy\tCtrl+C",
+      "state": "0x0",
+      "id": 57634
+     },
+     {
+      "text": "&Edit",
+      "state": "0x0",
+      "id": 32853
+     },
+     {
+      "text": "&OtherEdit\tCtrl+E",
+      "state": "0x0",
+      "id": 32939
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "Select A&ll\tCtrl+A",
+      "state": "0x0",
+      "id": 32854
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "&Find\tCtrl+F",
+      "state": "0x0",
+      "id": 57636
+     },
+     {
+      "text": "&Continue find\tF3",
+      "state": "0x0",
+      "id": 32790
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "&Add bookmark\tCtrl+Q",
+      "state": "0x0",
+      "id": 1008
+     },
+     {
+      "text": "&Bookmark\tAlt+F2",
+      "state": "0x0",
+      "id": 32899
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "Old file explorer\tCTRL+R",
+      "state": "0x0",
+      "id": 32791
+     }
+    ]
+   },
+   {
+    "text": "&View",
+    "state": "0x1110",
+    "id": null,
+    "sub": [
+     {
+      "text": "Titl&e\tCtrl+W",
+      "state": "0x0",
+      "id": 32785
+     },
+     {
+      "text": "&Tools bar\tCtrl+T",
+      "state": "0x0",
+      "id": 59392
+     },
+     {
+      "text": "&Cortrol bar\tCtrl+K",
+      "state": "0x0",
+      "id": 32786
+     },
+     {
+      "text": "&File bar\t`",
+      "state": "0x0",
+      "id": 32838
+     },
+     {
+      "text": "Ru&le\tCtrl+L",
+      "state": "0x0",
+      "id": 1024
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "&Full screen\tTab",
+      "state": "0x0",
+      "id": 32834
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "&Run\tEnter",
+      "state": "0x0",
+      "id": 32773
+     },
+     {
+      "text": "MouseCortrol\tCtrl+M",
+      "state": "0x0",
+      "id": 32809
+     },
+     {
+      "text": "USE IE",
+      "state": "0x1",
+      "id": 32945
+     },
+     {
+      "text": "Speed",
+      "state": "0x210",
+      "id": null,
+      "sub": [
+       {
+        "text": "&Add speed\t+",
+        "state": "0x0",
+        "id": 32803
+       },
+       {
+        "text": "&Sub speed\t-",
+        "state": "0x0",
+        "id": 32804
+       }
+      ]
+     },
+     {
+      "text": "Conversion",
+      "state": "0x310",
+      "id": null,
+      "sub": [
+       {
+        "text": "&Dispart paragraph\tCtrl + Enter",
+        "state": "0x0",
+        "id": 32806
+       },
+       {
+        "text": "BIG5(&B)\tCtrl+B",
+        "state": "0x0",
+        "id": 32807
+       },
+       {
+        "text": "HTML(&H)\tCtrl+H",
+        "state": "0x0",
+        "id": 32808
+       }
+      ]
+     },
+     {
+      "text": "&Font size",
+      "state": "0x510",
+      "id": null,
+      "sub": [
+       {
+        "text": "Lar&gest\t\tAlt+1",
+        "state": "0x0",
+        "id": 32815
+       },
+       {
+        "text": "&Larger\t\tAlt+2",
+        "state": "0x0",
+        "id": 32816
+       },
+       {
+        "text": "&Medium\t\tAlt+3",
+        "state": "0x0",
+        "id": 32817
+       },
+       {
+        "text": "&Smaller\t\tAlt+4",
+        "state": "0x0",
+        "id": 32818
+       },
+       {
+        "text": "Sm&allest\t\tAlt+5",
+        "state": "0x0",
+        "id": 32819
+       }
+      ]
+     },
+     {
+      "text": "Display",
+      "state": "0x410",
+      "id": null,
+      "sub": [
+       {
+        "text": "Simplify",
+        "state": "0x0",
+        "id": 32919
+       },
+       {
+        "text": "Traditional",
+        "state": "0x0",
+        "id": 32920
+       },
+       {
+        "text": "",
+        "state": "0x803",
+        "id": 0
+       },
+       {
+        "text": "Normal",
+        "state": "0x0",
+        "id": 32922
+       }
+      ]
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "&Options\tAlt+S",
+      "state": "0x0",
+      "id": 32771
+     }
+    ]
+   },
+   {
+    "text": "F&avorites",
+    "state": "0x310",
+    "id": null,
+    "sub": [
+     {
+      "text": "A&dd to Favorites",
+      "state": "0x0",
+      "id": 32855
+     },
+     {
+      "text": "Favorites &Explorer",
+      "state": "0x0",
+      "id": 32857
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     }
+    ]
+   },
+   {
+    "text": "&Help",
+    "state": "0x910",
+    "id": null,
+    "sub": [
+     {
+      "text": "&Help\tF1",
+      "state": "0x0",
+      "id": 57670
+     },
+     {
+      "text": "R&egister help",
+      "state": "0x0",
+      "id": 32849
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "Email To Magician",
+      "state": "0x0",
+      "id": 32929
+     },
+     {
+      "text": "Homepage For ReadBOOK",
+      "state": "0x0",
+      "id": 32928
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "Online register(&O)",
+      "state": "0x0",
+      "id": 32943
+     },
+     {
+      "text": "&Register Code",
+      "state": "0x0",
+      "id": 32848
+     },
+     {
+      "text": "&About   ReadBook...",
+      "state": "0x0",
+      "id": 57664
+     }
+    ]
+   }
+  ],
+  "171": [
+   {
+    "text": "pop",
+    "state": "0x510",
+    "id": null,
+    "sub": [
+     {
+      "text": "Lar&gest\t\tAlt+1",
+      "state": "0x0",
+      "id": 32815
+     },
+     {
+      "text": "&Larger\t\tAlt+2",
+      "state": "0x0",
+      "id": 32816
+     },
+     {
+      "text": "&Medium\t\tAlt+3",
+      "state": "0x0",
+      "id": 32817
+     },
+     {
+      "text": "&Smaller\t\tAlt+4",
+      "state": "0x0",
+      "id": 32818
+     },
+     {
+      "text": "Sm&allest\t\tAlt+5",
+      "state": "0x0",
+      "id": 32819
+     }
+    ]
+   }
+  ],
+  "186": [
+   {
+    "text": "Pop",
+    "state": "0xf10",
+    "id": null,
+    "sub": [
+     {
+      "text": "复制(&C)\tCtrl+C",
+      "state": "0x0",
+      "id": 57634
+     },
+     {
+      "text": "局部编辑(&E)\tCtrl+E",
+      "state": "0x0",
+      "id": 32853
+     },
+     {
+      "text": "作为文件名(&Z)",
+      "state": "0x0",
+      "id": 32927
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "增加书签(&Q)\tCtrl+Q",
+      "state": "0x0",
+      "id": 1008
+     },
+     {
+      "text": "书签(&S)\tAlt+F2",
+      "state": "0x0",
+      "id": 32899
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "按序号次序打开",
+      "state": "0x210",
+      "id": null,
+      "sub": [
+       {
+        "text": "上一个文件(&F)\tCtrl+[",
+        "state": "0x0",
+        "id": 32845
+       },
+       {
+        "text": "下一个文件(&N)\tCtrl+]",
+        "state": "0x0",
+        "id": 32846
+       }
+      ]
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "全屏显示(&F)\tTab",
+      "state": "0x0",
+      "id": 32834
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "卷动(&P)",
+      "state": "0x0",
+      "id": 32773
+     },
+     {
+      "text": "鼠标控制(&M)\tCtrl+M",
+      "state": "0x0",
+      "id": 32809
+     },
+     {
+      "text": "字体大小",
+      "state": "0x510",
+      "id": null,
+      "sub": [
+       {
+        "text": "最大(&G)\t\tAlt+1",
+        "state": "0x0",
+        "id": 32815
+       },
+       {
+        "text": "较大(&L)\t\tAlt+2",
+        "state": "0x0",
+        "id": 32816
+       },
+       {
+        "text": "中(&M)\t\tAlt+3",
+        "state": "0x0",
+        "id": 32817
+       },
+       {
+        "text": "较小(&S)\t\tAlt+4",
+        "state": "0x0",
+        "id": 32818
+       },
+       {
+        "text": "最小(&A)\t\tAlt+5",
+        "state": "0x0",
+        "id": 32819
+       }
+      ]
+     },
+     {
+      "text": "配置(&O)\tAlt+S",
+      "state": "0x0",
+      "id": 32771
+     }
+    ]
+   }
+  ],
+  "206": [
+   {
+    "text": "aaaa",
+    "state": "0x310",
+    "id": null,
+    "sub": [
+     {
+      "text": "删除(&D)",
+      "state": "0x0",
+      "id": 32832
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "属性(&P)",
+      "state": "0x0",
+      "id": 32915
+     }
+    ]
+   }
+  ],
+  "212": [
+   {
+    "text": "Pop",
+    "state": "0x410",
+    "id": null,
+    "sub": [
+     {
+      "text": "删除(&D)",
+      "state": "0x0",
+      "id": 32832
+     },
+     {
+      "text": "改名(&N)",
+      "state": "0x0",
+      "id": 32912
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "增加到书架(&A)",
+      "state": "0x0",
+      "id": 32916
+     }
+    ]
+   }
+  ],
+  "241": [
+   {
+    "text": "HIDE",
+    "state": "0x410",
+    "id": null,
+    "sub": [
+     {
+      "text": "恢复     ReadBOOK",
+      "state": "0x0",
+      "id": 32924
+     },
+     {
+      "text": "退出     ReadBOOK",
+      "state": "0x0",
+      "id": 32926
+     },
+     {
+      "text": "",
+      "state": "0x803",
+      "id": 0
+     },
+     {
+      "text": "关于     ReadBook...",
+      "state": "0x0",
+      "id": 57664
+     }
+    ]
+   }
+  ]
+ }
+}

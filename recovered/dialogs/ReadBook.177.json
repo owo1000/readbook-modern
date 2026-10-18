@@ -1,0 +1,30 @@
+{
+ "title": "看看ZIP压缩包中都有些什么文件",
+ "style": "0x80cd0040",
+ "items": [
+  {
+   "id": 1060,
+   "class": "SysListView32",
+   "text": "List1",
+   "style": "0x50018015"
+  },
+  {
+   "id": 0,
+   "class": "SysHeader32",
+   "text": "",
+   "style": "0x500000c0"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "打开看看",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "readbook-modern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ReadBook 1.5（余民，1998-2003）的现代化 Web 重写：反编译还原 + 阅读器重实现",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node tools/serve.js",
+    "check": "node --check js/core/encoding.js && node --check js/core/theme.js && node --check js/core/doc.js && node --check js/core/search.js && node --check js/core/store.js && node --check js/core/shortcuts.js && node --check js/ui/app.js && node --check js/data/themes.js"
+  },
+  "keywords": [
+    "reader",
+    "txt",
+    "gbk",
+    "big5",
+    "readbook",
+    "reverse-engineering"
+  ],
+  "license": "MIT"
+}

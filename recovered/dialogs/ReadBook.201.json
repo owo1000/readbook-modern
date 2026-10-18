@@ -1,0 +1,66 @@
+{
+ "title": "添加到收藏书架",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1157,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010080"
+  },
+  {
+   "id": 1156,
+   "class": "SysTreeView32",
+   "text": "Tree1",
+   "style": "0x50010033"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "添加",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1158,
+   "class": "Button",
+   "text": "新书架",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1021,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "",
+   "style": "0x5000000e"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "名称",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "创建到",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "文件名",
+   "style": "0x50020000"
+  }
+ ]
+}

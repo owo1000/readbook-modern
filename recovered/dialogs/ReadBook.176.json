@@ -1,0 +1,12 @@
+{
+ "title": "偷窥天书",
+ "style": "0x80c810c0",
+ "items": [
+  {
+   "id": 1093,
+   "class": "msctls_updown32",
+   "text": "Spin1",
+   "style": "0x50000020"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "title": "扩展名",
+ "style": "0x40c00040",
+ "items": [
+  {
+   "id": 1131,
+   "class": "SysListView32",
+   "text": "List1",
+   "style": "0x50018205"
+  },
+  {
+   "id": 0,
+   "class": "SysHeader32",
+   "text": "",
+   "style": "0x500000c0"
+  },
+  {
+   "id": 1132,
+   "class": "Button",
+   "text": "新增(&A)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1133,
+   "class": "Button",
+   "text": "删除(&D)",
+   "style": "0x58010000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000007"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "文件列表窗口显示的类型",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1144,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50001144"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "title": "",
+ "style": "0x800000c0",
+ "items": [
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消(&C)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1186,
+   "class": "Static",
+   "text": "正在等待外部编辑器的操作",
+   "style": "0x50020001"
+  }
+ ]
+}

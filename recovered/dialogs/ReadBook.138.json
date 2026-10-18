@@ -1,0 +1,60 @@
+{
+ "title": "",
+ "style": "0x40000040",
+ "items": [
+  {
+   "id": 1028,
+   "class": "Button",
+   "text": "智能分段",
+   "style": "0x50018003"
+  },
+  {
+   "id": 1029,
+   "class": "Button",
+   "text": "BIG5",
+   "style": "0x50018003"
+  },
+  {
+   "id": 1031,
+   "class": "Button",
+   "text": "鼠标控制",
+   "style": "0x50018003"
+  },
+  {
+   "id": 1002,
+   "class": "msctls_trackbar32",
+   "text": "Slider1",
+   "style": "0x50010014"
+  },
+  {
+   "id": 1045,
+   "class": "Button",
+   "text": "HTML",
+   "style": "0x50018003"
+  },
+  {
+   "id": 1069,
+   "class": "Button",
+   "text": "",
+   "style": "0x50018040"
+  },
+  {
+   "id": 1046,
+   "class": "Button",
+   "text": "繁",
+   "style": "0x50018006"
+  },
+  {
+   "id": 1047,
+   "class": "Button",
+   "text": "IE",
+   "style": "0x58018003"
+  },
+  {
+   "id": 1193,
+   "class": "Button",
+   "text": "使用ReadBOOK色彩方案",
+   "style": "0x40010003"
+  }
+ ]
+}

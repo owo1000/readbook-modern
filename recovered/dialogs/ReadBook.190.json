@@ -1,0 +1,48 @@
+{
+ "title": "其他",
+ "style": "0x40c00040",
+ "items": [
+  {
+   "id": 1058,
+   "class": "Button",
+   "text": "建立程序组和快捷方式",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1059,
+   "class": "Button",
+   "text": "删除",
+   "style": "0x50010000"
+  },
+  {
+   "id": 65535,
+   "class": "Button",
+   "text": "安装",
+   "style": "0x50000007"
+  },
+  {
+   "id": 65535,
+   "class": "Button",
+   "text": "外部编辑器",
+   "style": "0x50000007"
+  },
+  {
+   "id": 1187,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010080"
+  },
+  {
+   "id": 1188,
+   "class": "Button",
+   "text": "浏览...",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1189,
+   "class": "Button",
+   "text": "自动搜索",
+   "style": "0x50010000"
+  }
+ ]
+}

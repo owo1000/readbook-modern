@@ -1,0 +1,54 @@
+{
+ "title": "文件顺序",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1060,
+   "class": "SysListView32",
+   "text": "List1",
+   "style": "0x5001c00d"
+  },
+  {
+   "id": 0,
+   "class": "SysHeader32",
+   "text": "",
+   "style": "0x500000c8"
+  },
+  {
+   "id": 1185,
+   "class": "msctls_updown32",
+   "text": "Spin1",
+   "style": "0x50010020"
+  },
+  {
+   "id": 1132,
+   "class": "Button",
+   "text": "追加(&A)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1184,
+   "class": "Button",
+   "text": "排除(&M)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1186,
+   "class": "Button",
+   "text": "自动排列(&U)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "确定(&O)",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消(&C)",
+   "style": "0x50010000"
+  }
+ ]
+}

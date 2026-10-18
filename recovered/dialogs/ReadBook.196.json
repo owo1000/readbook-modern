@@ -1,0 +1,84 @@
+{
+ "title": "我的书房",
+ "style": "0xc80040",
+ "items": [
+  {
+   "id": 1157,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": 1147,
+   "class": "SysTreeView32",
+   "text": "Tree1",
+   "style": "0x5001102b"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "打开(&O)",
+   "style": "0x58010000"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消(&C)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 3,
+   "class": "Button",
+   "text": "新书籍(&S)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 4,
+   "class": "Button",
+   "text": "添加(&A)",
+   "style": "0x58010001"
+  },
+  {
+   "id": 1153,
+   "class": "Button",
+   "text": "新书架(&N)",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1021,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010880"
+  },
+  {
+   "id": 1152,
+   "class": "Static",
+   "text": "",
+   "style": "0x5000000e"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "废纸篓",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "名称",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "文件名",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000010"
+  }
+ ]
+}

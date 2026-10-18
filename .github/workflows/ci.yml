@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    name: 单元测试（进程内，无浏览器）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 语法检查
+        working-directory: web
+        run: npm run check
+      - name: 跑测试
+        working-directory: web
+        run: npm test
+
+  browser-smoke:
+    name: 浏览器验收（headless Chrome + CDP）
+    runs-on: ubuntu-latest
+    # 这一层依赖真实 Chromium 与端口/进程时序，属于「尽力而为」的检查：
+    # 失败时先看日志，不要让一个偶发失败的红叉拦住其它改动。
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 确认 Chrome
+        run: google-chrome --version || chromium --version || echo "没有 Chrome，跳过"
+      - name: 浏览器验收
+        working-directory: web
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tools/ui-smoke.js

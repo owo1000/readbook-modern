@@ -1,0 +1,36 @@
+{
+ "title": "方案另存为...",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1081,
+   "class": "ComboBox",
+   "text": "",
+   "style": "0x50010202"
+  },
+  {
+   "id": 1001,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50000300"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "好了",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "将颜色方案另存为",
+   "style": "0x50020000"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "title": "选择显示模式",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "确定",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1043,
+   "class": "ListBox",
+   "text": "",
+   "style": "0x50010101"
+  },
+  {
+   "id": 1044,
+   "class": "Static",
+   "text": "",
+   "style": "0x50020001"
+  }
+ ]
+}

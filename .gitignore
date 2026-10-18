@@ -1,0 +1,23 @@
+# ---- 构建中间产物 ----
+native/.sdk/
+native/gen/
+native/obj/
+build/
+
+# ---- 运行时/本地数据 ----
+*.log
+*.tmp
+
+# ---- 编辑器 ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- 依赖（本项目无依赖，但保留以防万一）----
+node_modules/
+
+# 说明：dist/ReadBookModern.exe 是**特意保留**的成品，方便直接下载运行。
+# 如果更想用 GitHub Releases 分发，把下面这行取消注释即可：
+# dist/

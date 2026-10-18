@@ -1,0 +1,914 @@
+{
+ "128": [
+  {
+   "virt": 2,
+   "mods": [
+    "NOINVERT"
+   ],
+   "key": 45,
+   "keyname": "-",
+   "cmd": 32804
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 49,
+   "keyname": "1",
+   "cmd": 32823
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 49,
+   "keyname": "1",
+   "cmd": 32815
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 50,
+   "keyname": "2",
+   "cmd": 32824
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 50,
+   "keyname": "2",
+   "cmd": 32816
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 219,
+   "keyname": "VK_DB",
+   "cmd": 32845
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 221,
+   "keyname": "VK_DD",
+   "cmd": 32846
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 51,
+   "keyname": "3",
+   "cmd": 32825
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 51,
+   "keyname": "3",
+   "cmd": 32817
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 52,
+   "keyname": "4",
+   "cmd": 32826
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 52,
+   "keyname": "4",
+   "cmd": 32818
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 53,
+   "keyname": "5",
+   "cmd": 32827
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 53,
+   "keyname": "5",
+   "cmd": 32819
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 54,
+   "keyname": "6",
+   "cmd": 32828
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 55,
+   "keyname": "7",
+   "cmd": 32829
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 56,
+   "keyname": "8",
+   "cmd": 32830
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 57,
+   "keyname": "9",
+   "cmd": 32831
+  },
+  {
+   "virt": 2,
+   "mods": [
+    "NOINVERT"
+   ],
+   "key": 61,
+   "keyname": "=",
+   "cmd": 32803
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 65,
+   "keyname": "A",
+   "cmd": 32854
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 66,
+   "keyname": "B",
+   "cmd": 32807
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 67,
+   "keyname": "C",
+   "cmd": 57634
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 67,
+   "keyname": "C",
+   "cmd": 32822
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 68,
+   "keyname": "D",
+   "cmd": 32855
+  },
+  {
+   "virt": 27,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL",
+    "ALT"
+   ],
+   "key": 68,
+   "keyname": "D",
+   "cmd": 32832
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 69,
+   "keyname": "E",
+   "cmd": 32939
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 70,
+   "keyname": "F",
+   "cmd": 57636
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 72,
+   "keyname": "H",
+   "cmd": 32808
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 73,
+   "keyname": "I",
+   "cmd": 32783
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 75,
+   "keyname": "K",
+   "cmd": 32786
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 76,
+   "keyname": "L",
+   "cmd": 1024
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 77,
+   "keyname": "M",
+   "cmd": 32809
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 79,
+   "keyname": "O",
+   "cmd": 57601
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 80,
+   "keyname": "P",
+   "cmd": 57607
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 81,
+   "keyname": "Q",
+   "cmd": 1008
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 82,
+   "keyname": "R",
+   "cmd": 32791
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 83,
+   "keyname": "S",
+   "cmd": 32900
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 83,
+   "keyname": "S",
+   "cmd": 32771
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 84,
+   "keyname": "T",
+   "cmd": 59392
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 86,
+   "keyname": "V",
+   "cmd": 32902
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 107,
+   "keyname": "k",
+   "cmd": 32803
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 8,
+   "keyname": "VK_08",
+   "cmd": 32930
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 8,
+   "keyname": "VK_08",
+   "cmd": 32930
+  },
+  {
+   "virt": 7,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "SHIFT"
+   ],
+   "key": 8,
+   "keyname": "VK_08",
+   "cmd": 32931
+  },
+  {
+   "virt": 23,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "SHIFT",
+    "ALT"
+   ],
+   "key": 8,
+   "keyname": "VK_08",
+   "cmd": 32931
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 110,
+   "keyname": "n",
+   "cmd": 32846
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 46,
+   "keyname": ".",
+   "cmd": 32846
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 40,
+   "keyname": "(",
+   "cmd": 32911
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 40,
+   "keyname": "(",
+   "cmd": 32774
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 40,
+   "keyname": "(",
+   "cmd": 32842
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 35,
+   "keyname": "#",
+   "cmd": 32779
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 27,
+   "keyname": "VK_1B",
+   "cmd": 32923
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 113,
+   "keyname": "q",
+   "cmd": 32899
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 114,
+   "keyname": "r",
+   "cmd": 32790
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 36,
+   "keyname": "$",
+   "cmd": 32778
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 45,
+   "keyname": "-",
+   "cmd": 32845
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 37,
+   "keyname": "%",
+   "cmd": 32803
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 37,
+   "keyname": "%",
+   "cmd": 32930
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 106,
+   "keyname": "j",
+   "cmd": 32835
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 34,
+   "keyname": "\"",
+   "cmd": 32776
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 34,
+   "keyname": "\"",
+   "cmd": 32779
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 34,
+   "keyname": "\"",
+   "cmd": 32840
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 96,
+   "keyname": "`",
+   "cmd": 32845
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 33,
+   "keyname": "!",
+   "cmd": 32777
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 33,
+   "keyname": "!",
+   "cmd": 32778
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 33,
+   "keyname": "!",
+   "cmd": 32843
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 13,
+   "keyname": "VK_0D",
+   "cmd": 32937
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 13,
+   "keyname": "VK_0D",
+   "cmd": 32806
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 13,
+   "keyname": "VK_0D",
+   "cmd": 32844
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 39,
+   "keyname": "'",
+   "cmd": 32804
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 39,
+   "keyname": "'",
+   "cmd": 32931
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 32,
+   "keyname": "VK_20",
+   "cmd": 32938
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 109,
+   "keyname": "m",
+   "cmd": 32804
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 9,
+   "keyname": "VK_09",
+   "cmd": 32834
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 38,
+   "keyname": "&",
+   "cmd": 32775
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 38,
+   "keyname": "&",
+   "cmd": 32775
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 38,
+   "keyname": "&",
+   "cmd": 32841
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 87,
+   "keyname": "W",
+   "cmd": 32785
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 88,
+   "keyname": "X",
+   "cmd": 57602
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 88,
+   "keyname": "X",
+   "cmd": 57665
+  },
+  {
+   "virt": 3,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT"
+   ],
+   "key": 90,
+   "keyname": "Z",
+   "cmd": 1069
+  },
+  {
+   "virt": 11,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "CONTROL"
+   ],
+   "key": 90,
+   "keyname": "Z",
+   "cmd": 32930
+  },
+  {
+   "virt": 19,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "ALT"
+   ],
+   "key": 90,
+   "keyname": "Z",
+   "cmd": 32811
+  },
+  {
+   "virt": 7,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "SHIFT"
+   ],
+   "key": 90,
+   "keyname": "Z",
+   "cmd": 32812
+  },
+  {
+   "virt": 15,
+   "mods": [
+    "VIRTKEY",
+    "NOINVERT",
+    "SHIFT",
+    "CONTROL"
+   ],
+   "key": 90,
+   "keyname": "Z",
+   "cmd": 32931
+  },
+  {
+   "virt": 2,
+   "mods": [
+    "NOINVERT"
+   ],
+   "key": 92,
+   "keyname": "\\",
+   "cmd": 32774
+  },
+  {
+   "virt": 130,
+   "mods": [
+    "NOINVERT"
+   ],
+   "key": 96,
+   "keyname": "`",
+   "cmd": 32838
+  }
+ ]
+}

@@ -1,0 +1,2222 @@
+{
+ "PlayMidi": {
+  "102": {
+   "title": "MIDI播放配置",
+   "style": "0x80c808c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "确定",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1000,
+     "class": "Button",
+     "text": "循环播放",
+     "style": "0x50010003"
+    }
+   ]
+  }
+ },
+ "ReadBook": {
+  "100": {
+   "title": "关于 ReadBook",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1096,
+     "class": "Button",
+     "text": "如何注册？",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1106,
+     "class": "Static",
+     "text": "",
+     "style": "0x50020001"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "知道了!",
+     "style": "0x50030000"
+    },
+    {
+     "id": 1179,
+     "class": "Static",
+     "text": "Email: maker@Readbook.com.cn",
+     "style": "0x5002010c"
+    },
+    {
+     "id": 1119,
+     "class": "Static",
+     "text": "http://www.Readbook.com.cn",
+     "style": "0x5002010c"
+    },
+    {
+     "id": 1095,
+     "class": "Button",
+     "text": "我喜欢这个软件，我要注册",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1130,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000003"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "ReadBook Version 1.5",
+     "style": "0x5002008c"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "Copyright (C) 余民 1998,1999,2000,2001,2002",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1190,
+     "class": "Static",
+     "text": "    本软件为共享软件，您有权复制并传播，但不能对本软件进行修改。您具体的权利和义务请参阅相关法律。\n    为了您更好的使用和对作者付出的劳动的尊重，请在使用本软件后注册。具体注册方法请按下方“如何注册”键查询。",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "发现错误，请Email告知作者\n可以访问作者的网页以获得其他信息",
+     "style": "0x50020001"
+    }
+   ]
+  },
+  "130": {
+   "title": "",
+   "style": "0x40000040",
+   "items": [
+    {
+     "id": 1006,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010242"
+    },
+    {
+     "id": 1001,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50000380"
+    },
+    {
+     "id": 1008,
+     "class": "Button",
+     "text": "",
+     "style": "0x50010040"
+    },
+    {
+     "id": 57601,
+     "class": "Button",
+     "text": "",
+     "style": "0x50018040"
+    },
+    {
+     "id": 57602,
+     "class": "Button",
+     "text": "",
+     "style": "0x50010040"
+    },
+    {
+     "id": 32771,
+     "class": "Button",
+     "text": "",
+     "style": "0x50010040"
+    },
+    {
+     "id": 1004,
+     "class": "Button",
+     "text": "",
+     "style": "0x50010040"
+    },
+    {
+     "id": 57636,
+     "class": "Button",
+     "text": "",
+     "style": "0x50010040"
+    },
+    {
+     "id": 32790,
+     "class": "Button",
+     "text": "2",
+     "style": "0x50010040"
+    },
+    {
+     "id": 32845,
+     "class": "Button",
+     "text": "",
+     "style": "0x50010040"
+    },
+    {
+     "id": 32846,
+     "class": "Button",
+     "text": "",
+     "style": "0x50010040"
+    },
+    {
+     "id": 1182,
+     "class": "Button",
+     "text": "",
+     "style": "0x50011043"
+    }
+   ]
+  },
+  "133": {
+   "title": "配置",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "就这样决定了",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "算了吧!",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1011,
+     "class": "Button",
+     "text": "色",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1012,
+     "class": "Button",
+     "text": "背景色",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1009,
+     "class": "Button",
+     "text": "水线色",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1019,
+     "class": "Button",
+     "text": "字体",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1024,
+     "class": "Button",
+     "text": "水线",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1025,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50012000"
+    },
+    {
+     "id": 1015,
+     "class": "Button",
+     "text": "智能去硬回车",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1010,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1013,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1014,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": -1,
+     "class": "Button",
+     "text": "打开",
+     "style": "0x50000007"
+    },
+    {
+     "id": -1,
+     "class": "Button",
+     "text": "外观",
+     "style": "0x50000007"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "行间距",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1091,
+     "class": "Static",
+     "text": "识别误差",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1035,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50012000"
+    },
+    {
+     "id": 1036,
+     "class": "msctls_updown32",
+     "text": "Spin1",
+     "style": "0x50000020"
+    },
+    {
+     "id": 1037,
+     "class": "msctls_updown32",
+     "text": "Spin2",
+     "style": "0x50000020"
+    },
+    {
+     "id": 1040,
+     "class": "Button",
+     "text": "...",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1042,
+     "class": "Static",
+     "text": "",
+     "style": "0x50020001"
+    },
+    {
+     "id": 1045,
+     "class": "Button",
+     "text": "自定义显示模式",
+     "style": "0x50010003"
+    },
+    {
+     "id": -1,
+     "class": "Button",
+     "text": "快捷方式",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1058,
+     "class": "Button",
+     "text": "建立程序组和快捷方式",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1059,
+     "class": "Button",
+     "text": "删除",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1070,
+     "class": "Button",
+     "text": "打开文件使用标准Windows窗口",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1071,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "边距",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1038,
+     "class": "msctls_updown32",
+     "text": "Spin2",
+     "style": "0x50000020"
+    },
+    {
+     "id": -1,
+     "class": "Button",
+     "text": "安全",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1074,
+     "class": "Button",
+     "text": "防病毒校验",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1075,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010203"
+    },
+    {
+     "id": 1076,
+     "class": "Button",
+     "text": "另存...",
+     "style": "0x50010000"
+    },
+    {
+     "id": -1,
+     "class": "Button",
+     "text": "屏幕分辨率",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1077,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1078,
+     "class": "Button",
+     "text": "启动时自动装入文件",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1079,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010203"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "方案",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "大小",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1082,
+     "class": "Button",
+     "text": "行模式",
+     "style": "0x50000009"
+    },
+    {
+     "id": 1083,
+     "class": "Button",
+     "text": "页模式",
+     "style": "0x50000009"
+    },
+    {
+     "id": 1084,
+     "class": "Button",
+     "text": "快",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1090,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010203"
+    }
+   ]
+  },
+  "137": {
+   "title": "文件信息",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1021,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "知道了",
+     "style": "0x50010001"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "文件:",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "长度:",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "行数:",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1022,
+     "class": "Static",
+     "text": "0",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1023,
+     "class": "Static",
+     "text": "0",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "书签数:",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1055,
+     "class": "Static",
+     "text": "0",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "138": {
+   "title": "",
+   "style": "0x40000040",
+   "items": [
+    {
+     "id": 1028,
+     "class": "Button",
+     "text": "智能分段",
+     "style": "0x50018003"
+    },
+    {
+     "id": 1029,
+     "class": "Button",
+     "text": "BIG5",
+     "style": "0x50018003"
+    },
+    {
+     "id": 1031,
+     "class": "Button",
+     "text": "鼠标控制",
+     "style": "0x50018003"
+    },
+    {
+     "id": 1002,
+     "class": "msctls_trackbar32",
+     "text": "Slider1",
+     "style": "0x50010014"
+    },
+    {
+     "id": 1045,
+     "class": "Button",
+     "text": "HTML",
+     "style": "0x50018003"
+    },
+    {
+     "id": 1069,
+     "class": "Button",
+     "text": "",
+     "style": "0x50018040"
+    },
+    {
+     "id": 1046,
+     "class": "Button",
+     "text": "繁",
+     "style": "0x50018006"
+    },
+    {
+     "id": 1047,
+     "class": "Button",
+     "text": "IE",
+     "style": "0x58018003"
+    },
+    {
+     "id": 1193,
+     "class": "Button",
+     "text": "使用ReadBOOK色彩方案",
+     "style": "0x40010003"
+    }
+   ]
+  },
+  "145": {
+   "title": "选择显示模式",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "确定",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1043,
+     "class": "ListBox",
+     "text": "",
+     "style": "0x50010101"
+    },
+    {
+     "id": 1044,
+     "class": "Static",
+     "text": "",
+     "style": "0x50020001"
+    }
+   ]
+  },
+  "146": {
+   "title": "查找",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1046,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010302"
+    },
+    {
+     "id": 1001,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50000300"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "就这样",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "才不呢!",
+     "style": "0x50010000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "(?统配)",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "147": {
+   "title": "历史文件",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1047,
+     "class": "ListBox",
+     "text": "",
+     "style": "0x50010901"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "再看她一眼",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "走人",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1048,
+     "class": "Button",
+     "text": "删除信息",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1093,
+     "class": "msctls_updown32",
+     "text": "Spin1",
+     "style": "0x50000020"
+    }
+   ]
+  },
+  "149": {
+   "title": "增加书签",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1051,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "增加书签",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1049,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50012000"
+    },
+    {
+     "id": 1050,
+     "class": "msctls_updown32",
+     "text": "Spin1",
+     "style": "0x50000020"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "行号",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "描述",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "153": {
+   "title": "显示模式已改变",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "确定",
+     "style": "0x50010001"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "显示正常吗?如果正常，你需要\n在15秒内按下“确定”。",
+     "style": "0x50020001"
+    }
+   ]
+  },
+  "158": {
+   "title": "帮助",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1056,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50210904"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "懂了",
+     "style": "0x50010001"
+    }
+   ]
+  },
+  "165": {
+   "title": "安装ReadBOOK",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "安装",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 57670,
+     "class": "Button",
+     "text": "帮助",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1047,
+     "class": "Button",
+     "text": "建立程序组",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1046,
+     "class": "Button",
+     "text": "将图标加到开始菜单",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1045,
+     "class": "Button",
+     "text": "将图标加到桌面上",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1057,
+     "class": "Button",
+     "text": "将图标加到“发送到”菜单",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1169,
+     "class": "Button",
+     "text": "将图标加到“收藏”菜单",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1048,
+     "class": "Button",
+     "text": "“ReadBOOK”加入到右键菜单",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1049,
+     "class": "Button",
+     "text": "“收藏书架”加入到右键菜单",
+     "style": "0x50010003"
+    },
+    {
+     "id": -1,
+     "class": "Button",
+     "text": "修改注册表的选项",
+     "style": "0x50000007"
+    },
+    {
+     "id": -1,
+     "class": "Button",
+     "text": "不修改注册表的选项",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1178,
+     "class": "Button",
+     "text": "更改所在目录的图标",
+     "style": "0x50010003"
+    }
+   ]
+  },
+  "166": {
+   "title": "文件列表",
+   "style": "0x80c80040",
+   "items": [
+    {
+     "id": 1063,
+     "class": "SysListView32",
+     "text": "List1",
+     "style": "0x50010189"
+    },
+    {
+     "id": 0,
+     "class": "SysHeader32",
+     "text": "",
+     "style": "0x500000c2"
+    },
+    {
+     "id": 3,
+     "class": "Button",
+     "text": "全部打开",
+     "style": "0x58010000"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "打开",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1064,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x58010202"
+    },
+    {
+     "id": 1001,
+     "class": "Edit",
+     "text": "",
+     "style": "0x58000300"
+    },
+    {
+     "id": 1111,
+     "class": "Button",
+     "text": "",
+     "style": "0x58010040"
+    },
+    {
+     "id": 1110,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": 1109,
+     "class": "Button",
+     "text": "",
+     "style": "0x58010040"
+    },
+    {
+     "id": 1112,
+     "class": "Button",
+     "text": "…",
+     "style": "0x58010040"
+    },
+    {
+     "id": 1093,
+     "class": "msctls_updown32",
+     "text": "Spin1",
+     "style": "0x50000020"
+    }
+   ]
+  },
+  "169": {
+   "title": "方案另存为...",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1081,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010202"
+    },
+    {
+     "id": 1001,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50000300"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "好了",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "将颜色方案另存为",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "172": {
+   "title": "",
+   "style": "0x40000040",
+   "items": [
+    {
+     "id": 1047,
+     "class": "ListBox",
+     "text": "",
+     "style": "0x50010101"
+    }
+   ]
+  },
+  "173": {
+   "title": "",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "就这么办",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "不",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1045,
+     "class": "Button",
+     "text": "由ReadBOOK自动判断",
+     "style": "0x50010003"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "",
+     "style": "0x5000000e"
+    },
+    {
+     "id": 1092,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50011805"
+    }
+   ]
+  },
+  "176": {
+   "title": "偷窥天书",
+   "style": "0x80c810c0",
+   "items": [
+    {
+     "id": 1093,
+     "class": "msctls_updown32",
+     "text": "Spin1",
+     "style": "0x50000020"
+    }
+   ]
+  },
+  "177": {
+   "title": "看看ZIP压缩包中都有些什么文件",
+   "style": "0x80cd0040",
+   "items": [
+    {
+     "id": 1060,
+     "class": "SysListView32",
+     "text": "List1",
+     "style": "0x50018015"
+    },
+    {
+     "id": 0,
+     "class": "SysHeader32",
+     "text": "",
+     "style": "0x500000c0"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "打开看看",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    }
+   ]
+  },
+  "178": {
+   "title": "索易中文软件联盟",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "知道了",
+     "style": "0x50010001"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "    “索易共享软件联盟”是由上海热线索易电子刊物发起并组织、旨在促进中文共享软件发展，倡导有偿使用共享软件的机构。",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "http://shareware.soim.com",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "179": {
+   "title": "怎么注册呢？",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "原来如此",
+     "style": "0x50010001"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "为什么",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1102,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50210844"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "注册方法：",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1097,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50210804"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "汇款地址：",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1098,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "收款人姓名：",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "注册费用：",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "注意事项：",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1099,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": 1100,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010804"
+    },
+    {
+     "id": 1101,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "要注册？",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "180": {
+   "title": "注册",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1105,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": 1103,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50012000"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "填写完毕！",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1096,
+     "class": "Button",
+     "text": "如何注册？",
+     "style": "0x50010000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "您的姓名",
+     "style": "0x50020000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "注册码",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "182": {
+   "title": "",
+   "style": "0x80c40040",
+   "items": [
+    {
+     "id": 1107,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50211044"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "确定",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1108,
+     "class": "Button",
+     "text": "删除半个汉字",
+     "style": "0x50010000"
+    }
+   ]
+  },
+  "185": {
+   "title": "书中的书签",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1056,
+     "class": "ListBox",
+     "text": "",
+     "style": "0x50010103"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "就是它",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    }
+   ]
+  },
+  "188": {
+   "title": "外观",
+   "style": "0x40c00040",
+   "items": [
+    {
+     "id": 1075,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010203"
+    },
+    {
+     "id": 1076,
+     "class": "Button",
+     "text": "另存...",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1079,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010203"
+    },
+    {
+     "id": 1071,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": 1038,
+     "class": "msctls_updown32",
+     "text": "Spin2",
+     "style": "0x50000020"
+    },
+    {
+     "id": 1025,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50012000"
+    },
+    {
+     "id": 1037,
+     "class": "msctls_updown32",
+     "text": "Spin2",
+     "style": "0x50000020"
+    },
+    {
+     "id": 1019,
+     "class": "Button",
+     "text": "字体",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1011,
+     "class": "Button",
+     "text": "色",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1012,
+     "class": "Button",
+     "text": "背景色",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1009,
+     "class": "Button",
+     "text": "水线色",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1024,
+     "class": "Button",
+     "text": "显示水线",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1010,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1013,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1014,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "行间距",
+     "style": "0x50020000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "边距",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1077,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "方案",
+     "style": "0x50020000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "大小",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "189": {
+   "title": "屏幕",
+   "style": "0x40c00040",
+   "items": [
+    {
+     "id": 1045,
+     "class": "Button",
+     "text": "自定义显示模式:",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1042,
+     "class": "Static",
+     "text": "",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1117,
+     "class": "ListBox",
+     "text": "",
+     "style": "0x50010101"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    }
+   ]
+  },
+  "190": {
+   "title": "其他",
+   "style": "0x40c00040",
+   "items": [
+    {
+     "id": 1058,
+     "class": "Button",
+     "text": "建立程序组和快捷方式",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1059,
+     "class": "Button",
+     "text": "删除",
+     "style": "0x50010000"
+    },
+    {
+     "id": 65535,
+     "class": "Button",
+     "text": "安装",
+     "style": "0x50000007"
+    },
+    {
+     "id": 65535,
+     "class": "Button",
+     "text": "外部编辑器",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1187,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": 1188,
+     "class": "Button",
+     "text": "浏览...",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1189,
+     "class": "Button",
+     "text": "自动搜索",
+     "style": "0x50010000"
+    }
+   ]
+  },
+  "191": {
+   "title": "扩展名",
+   "style": "0x40c00040",
+   "items": [
+    {
+     "id": 1131,
+     "class": "SysListView32",
+     "text": "List1",
+     "style": "0x50018205"
+    },
+    {
+     "id": 0,
+     "class": "SysHeader32",
+     "text": "",
+     "style": "0x500000c0"
+    },
+    {
+     "id": 1132,
+     "class": "Button",
+     "text": "新增(&A)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1133,
+     "class": "Button",
+     "text": "删除(&D)",
+     "style": "0x58010000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "文件列表窗口显示的类型",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1144,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50001144"
+    }
+   ]
+  },
+  "192": {
+   "title": "控制",
+   "style": "0x40c00040",
+   "items": [
+    {
+     "id": 1082,
+     "class": "Button",
+     "text": "行模式(滚屏)",
+     "style": "0x50000009"
+    },
+    {
+     "id": 1083,
+     "class": "Button",
+     "text": "页模式(翻页)",
+     "style": "0x50000009"
+    },
+    {
+     "id": 1160,
+     "class": "Button",
+     "text": "双页模式",
+     "style": "0x50000009"
+    },
+    {
+     "id": 1070,
+     "class": "Button",
+     "text": "打开文件使用标准Windows窗口",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1078,
+     "class": "Button",
+     "text": "启动时自动装入文件",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1176,
+     "class": "Button",
+     "text": "不记录文件信息",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1145,
+     "class": "Button",
+     "text": "BIG5码自动识别",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1074,
+     "class": "Button",
+     "text": "防病毒校验",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1084,
+     "class": "Button",
+     "text": "高速翻页",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1134,
+     "class": "Button",
+     "text": "最高限速",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1181,
+     "class": "Button",
+     "text": " 圆整字体边角",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1045,
+     "class": "Button",
+     "text": "气泡工具提示",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1113,
+     "class": "Button",
+     "text": "全屏时隐藏滑动条",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1114,
+     "class": "Button",
+     "text": "文件框架处于右边",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1135,
+     "class": "Button",
+     "text": "文件框架中不预览",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1115,
+     "class": "Button",
+     "text": "回车键与空格键功能交换",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1146,
+     "class": "Button",
+     "text": "保留移动介质中的文件信息(软驱、光驱...)",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1165,
+     "class": "Button",
+     "text": "删除文件时不送进\"回收站\"",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1166,
+     "class": "Button",
+     "text": "根据字数自动微调速度",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1167,
+     "class": "Button",
+     "text": "滚屏时隐藏鼠标",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1177,
+     "class": "Button",
+     "text": "快速启动",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1116,
+     "class": "Button",
+     "text": "自动判断是否使用IE浏览器",
+     "style": "0x50010003"
+    }
+   ]
+  },
+  "193": {
+   "title": "提示",
+   "style": "0x40c00040",
+   "items": []
+  },
+  "194": {
+   "title": "格式化 - (C:)",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "开始",
+     "style": "0x50010000"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "关闭",
+     "style": "0x50010001"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "容量(&P):",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1120,
+     "class": "ComboBox",
+     "text": "",
+     "style": "0x50010303"
+    },
+    {
+     "id": 65535,
+     "class": "Button",
+     "text": "格式化类型",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1121,
+     "class": "Button",
+     "text": "快速 (消除) (&Q)",
+     "style": "0x50000009"
+    },
+    {
+     "id": 1122,
+     "class": "Button",
+     "text": "全面(&F)",
+     "style": "0x50000009"
+    },
+    {
+     "id": 1123,
+     "class": "Button",
+     "text": "仅复制系统文件(&O)",
+     "style": "0x50000009"
+    },
+    {
+     "id": 65535,
+     "class": "Button",
+     "text": "其他选项",
+     "style": "0x50000007"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "卷标(&L):",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1081,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": 1045,
+     "class": "Button",
+     "text": "不要卷标(&N)",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1124,
+     "class": "Button",
+     "text": "完成时显示摘要(&D)",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1125,
+     "class": "Button",
+     "text": "复制系统文件(&Y)",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1127,
+     "class": "Static",
+     "text": "",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1126,
+     "class": "msctls_progress32",
+     "text": "",
+     "style": "0x50000000"
+    }
+   ]
+  },
+  "195": {
+   "title": "插件",
+   "style": "0x40c00040",
+   "items": [
+    {
+     "id": 1136,
+     "class": "SysListView32",
+     "text": "List1",
+     "style": "0x5001800d"
+    },
+    {
+     "id": 0,
+     "class": "SysHeader32",
+     "text": "",
+     "style": "0x500000c0"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000007"
+    },
+    {
+     "id": 1138,
+     "class": "Button",
+     "text": "重置(&R)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1140,
+     "class": "Button",
+     "text": "禁用(&F)",
+     "style": "0x58010000"
+    },
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "插件列表",
+     "style": "0x50020000"
+    },
+    {
+     "id": 1139,
+     "class": "Button",
+     "text": "设置(&S)",
+     "style": "0x58010000"
+    }
+   ]
+  },
+  "196": {
+   "title": "我的书房",
+   "style": "0xc80040",
+   "items": [
+    {
+     "id": 1157,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": 1147,
+     "class": "SysTreeView32",
+     "text": "Tree1",
+     "style": "0x5001102b"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "打开(&O)",
+     "style": "0x58010000"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消(&C)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 3,
+     "class": "Button",
+     "text": "新书籍(&S)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 4,
+     "class": "Button",
+     "text": "添加(&A)",
+     "style": "0x58010001"
+    },
+    {
+     "id": 1153,
+     "class": "Button",
+     "text": "新书架(&N)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1021,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": 1152,
+     "class": "Static",
+     "text": "",
+     "style": "0x5000000e"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "废纸篓",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "名称",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "文件名",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000010"
+    }
+   ]
+  },
+  "200": {
+   "title": "废纸篓",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "还原",
+     "style": "0x58010000"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1154,
+     "class": "SysListView32",
+     "text": "List1",
+     "style": "0x50018009"
+    },
+    {
+     "id": 0,
+     "class": "SysHeader32",
+     "text": "",
+     "style": "0x500000c0"
+    },
+    {
+     "id": 1133,
+     "class": "Button",
+     "text": "删除",
+     "style": "0x58010000"
+    },
+    {
+     "id": 1134,
+     "class": "Button",
+     "text": "清空",
+     "style": "0x50010000"
+    }
+   ]
+  },
+  "201": {
+   "title": "添加到收藏书架",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1157,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": 1156,
+     "class": "SysTreeView32",
+     "text": "Tree1",
+     "style": "0x50010033"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "添加",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1158,
+     "class": "Button",
+     "text": "新书架",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1021,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010880"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "",
+     "style": "0x5000000e"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "名称",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "创建到",
+     "style": "0x50020000"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "文件名",
+     "style": "0x50020000"
+    }
+   ]
+  },
+  "202": {
+   "title": "",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1107,
+     "class": "Edit",
+     "text": "",
+     "style": "0x50010080"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "完事",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    }
+   ]
+  },
+  "207": {
+   "title": "ReadBook正在清理信息库",
+   "style": "0x80c000c0",
+   "items": [
+    {
+     "id": 1167,
+     "class": "msctls_progress32",
+     "text": "",
+     "style": "0x50000001"
+    }
+   ]
+  },
+  "211": {
+   "title": "卸载 ReadBOOK",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "开始删除",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1170,
+     "class": "Button",
+     "text": "删除快捷方式",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1175,
+     "class": "Button",
+     "text": "关闭文件关联",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1172,
+     "class": "Button",
+     "text": "ReadBOOK系统配置",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1171,
+     "class": "Button",
+     "text": "文件信息文件及收藏书架",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1173,
+     "class": "Button",
+     "text": "ReadBOOK 程序文件",
+     "style": "0x50010003"
+    },
+    {
+     "id": 1174,
+     "class": "Button",
+     "text": "其他ReadBOOK插件",
+     "style": "0x50010003"
+    }
+   ]
+  },
+  "242": {
+   "title": "文件顺序",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1060,
+     "class": "SysListView32",
+     "text": "List1",
+     "style": "0x5001c00d"
+    },
+    {
+     "id": 0,
+     "class": "SysHeader32",
+     "text": "",
+     "style": "0x500000c8"
+    },
+    {
+     "id": 1185,
+     "class": "msctls_updown32",
+     "text": "Spin1",
+     "style": "0x50010020"
+    },
+    {
+     "id": 1132,
+     "class": "Button",
+     "text": "追加(&A)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1184,
+     "class": "Button",
+     "text": "排除(&M)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1186,
+     "class": "Button",
+     "text": "自动排列(&U)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "确定(&O)",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消(&C)",
+     "style": "0x50010000"
+    }
+   ]
+  },
+  "243": {
+   "title": "",
+   "style": "0x800000c0",
+   "items": [
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "取消(&C)",
+     "style": "0x50010000"
+    },
+    {
+     "id": 1186,
+     "class": "Static",
+     "text": "正在等待外部编辑器的操作",
+     "style": "0x50020001"
+    }
+   ]
+  },
+  "248": {
+   "title": "关于...",
+   "style": "0x80c800c0",
+   "items": [
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "知道了",
+     "style": "0x50010001"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "",
+     "style": "0x50000003"
+    },
+    {
+     "id": -1,
+     "class": "Static",
+     "text": "中文阅读软件\nReadBOOK.中国共享.net\nCopyright (C) 余民 1998,1999,2000",
+     "style": "0x50020001"
+    }
+   ]
+  },
+  "249": {
+   "error": "create err=1407 (style=0x40000040)"
+  },
+  "30721": {
+   "title": "New",
+   "style": "0x80c800c4",
+   "items": [
+    {
+     "id": 65535,
+     "class": "Static",
+     "text": "&New ",
+     "style": "0x50000000"
+    },
+    {
+     "id": 100,
+     "class": "ListBox",
+     "text": "",
+     "style": "0x50010001"
+    },
+    {
+     "id": 1,
+     "class": "Button",
+     "text": "OK",
+     "style": "0x50010001"
+    },
+    {
+     "id": 2,
+     "class": "Button",
+     "text": "Cancel",
+     "style": "0x50010000"
+    },
+    {
+     "id": 57670,
+     "class": "Button",
+     "text": "&Help",
+     "style": "0x50010000"
+    }
+   ]
+  }
+ }
+}

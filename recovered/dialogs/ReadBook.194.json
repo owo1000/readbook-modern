@@ -1,0 +1,102 @@
+{
+ "title": "格式化 - (C:)",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "开始",
+   "style": "0x50010000"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "关闭",
+   "style": "0x50010001"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "容量(&P):",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1120,
+   "class": "ComboBox",
+   "text": "",
+   "style": "0x50010303"
+  },
+  {
+   "id": 65535,
+   "class": "Button",
+   "text": "格式化类型",
+   "style": "0x50000007"
+  },
+  {
+   "id": 1121,
+   "class": "Button",
+   "text": "快速 (消除) (&Q)",
+   "style": "0x50000009"
+  },
+  {
+   "id": 1122,
+   "class": "Button",
+   "text": "全面(&F)",
+   "style": "0x50000009"
+  },
+  {
+   "id": 1123,
+   "class": "Button",
+   "text": "仅复制系统文件(&O)",
+   "style": "0x50000009"
+  },
+  {
+   "id": 65535,
+   "class": "Button",
+   "text": "其他选项",
+   "style": "0x50000007"
+  },
+  {
+   "id": 65535,
+   "class": "Static",
+   "text": "卷标(&L):",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1081,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50010080"
+  },
+  {
+   "id": 1045,
+   "class": "Button",
+   "text": "不要卷标(&N)",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1124,
+   "class": "Button",
+   "text": "完成时显示摘要(&D)",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1125,
+   "class": "Button",
+   "text": "复制系统文件(&Y)",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1127,
+   "class": "Static",
+   "text": "",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1126,
+   "class": "msctls_progress32",
+   "text": "",
+   "style": "0x50000000"
+  }
+ ]
+}

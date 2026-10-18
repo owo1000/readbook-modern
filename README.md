@@ -1,0 +1,148 @@
+# ReadBook 现代版
+
+> 把 1998–2003 年的 Windows 中文阅读器 **ReadBook 1.5** 反编译还原，再用纯前端重写成现代阅读器。
+> 零依赖网页版 + 一个 366 KB 的单文件桌面版。
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)](#快速开始)
+[![Web](https://img.shields.io/badge/web-zero%20dependency-success.svg)](#快速开始)
+[![Tests](https://img.shields.io/badge/tests-46%20unit%20%2B%2023%20browser%20%2B%2012%20exe-brightgreen.svg)](#验证)
+
+<p align="center">
+  <img src="docs/screenshot.png" width="49%" alt="行模式">
+  <img src="docs/screenshot-page.png" width="49%" alt="页模式">
+</p>
+<p align="center">
+  <img src="docs/screenshot-double.png" width="49%" alt="双页模式">
+  <img src="docs/screenshot-exe.png" width="49%" alt="桌面版">
+</p>
+
+---
+
+## 这是什么
+
+原版是余民（YuMin）在 1998–2003 年写的共享软件：解决"从网上下载的 GBK 大 .txt 看着累"这件事——
+自动识别简繁编码、记住每本书读到哪、能调字体配色、能用键盘一行行/一页页往下刷、能就地改错别字。
+
+这个项目做了两件事：
+
+1. **反编译还原**：解壳、拆资源、取界面真值、定点反编译，把它的数据结构、配置格式、
+   外观方案格式、快捷键全搞清（`docs/01`–`docs/03`）。
+2. **重写**：用原生 JS 重写一个现代阅读器，**老配置能直接搬过来**（21 套外观方案、位置记忆、
+   历史文件），再用 Win32 + WebView2 套成单文件 exe（`docs/06`）。
+
+原程序不在这仓库里，也不需要它才能跑。
+
+## 快速开始
+
+### 网页版（零依赖，无需构建）
+
+```bash
+git clone <this-repo> && cd readbook-modern
+# 直接双击 web/index.html 也行；起本地服务则：
+cd web && npm run serve      # → http://localhost:5173/
+```
+
+> 想完整使用（书架/位置记忆）建议用本地服务或桌面版：部分浏览器会限制 `file://` 下的 `localStorage`。
+
+### 桌面版（单文件，双击即用）
+
+直接运行 `dist/ReadBookModern.exe`。
+
+自己重新打包（改了前端之后）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File native\build.ps1   # 需要 VS2022；首次会自动下载 WebView2 SDK
+node native\probe-exe.js                                     # 打包版验收
+```
+
+运行期数据在 `%LOCALAPPDATA%\ReadBookModern\`：`profile\`（书架/位置/书签/统计）、
+`app\`（解包出的前端）、`window.ini`（窗口尺寸）。删掉整个目录 = 彻底卸载干净。
+
+## 特性
+
+| | |
+|---|---|
+| **三种阅读模式** | 行模式（滚屏）/ 页模式（翻页）/ 双页模式；页模式是 CSS 多栏排版，翻页**整页对齐**，不会露半列、切字 |
+| **编码** | 自动识别 GB18030(GBK/GB2312) / Big5 / UTF-8 / UTF-16（含无 BOM），可手动覆盖重解码 |
+| **外观方案** | 4 套现代方案 + **21 套原版出厂方案完整还原**；方案串与 `ReadBook.ini` 的 `Project<N>` 无损互转 |
+| **自动滚屏** | 速度 1–9，`←`/`→`、`+`/`-` 微调，`Esc` 停止；页模式下按整页定时翻 |
+| **位置与书架** | 自动记住每本书读到哪；书架缓存正文，换设备只需带 exe |
+| **检索** | `Ctrl+F` 查找，支持 `?`/`*` 通配与区分大小写，全篇高亮 + 结果计数 |
+| **书签** | `Ctrl+Q` 加书签（自动带上下文），`Ctrl+B` 列表跳转 |
+| **智能去硬回车** | 按行宽中位数判定"被硬换行截断的段落"并接回去，阈值可调 |
+| **阅读统计** | 每日/累计时长 + 45 分钟休息提醒（原版 `ReadTime.4RB` 插件的现代化） |
+| **原版兼容** | 可导入旧 `ReadBook.ini`（方案 + 阅读参数）与 `Favorites.ini`（历史文件 + 位置，字节偏移自动换算） |
+| **键盘** | 沿用原版快捷键：空格翻页、`Insert` 高速翻页、`1`–`9` 调速、`` ` `` 书架、`Alt+1..5` 字号 |
+
+## 技术实现
+
+```
+web/      原生 JS（无框架、无打包器）—— 逻辑拆成 encoding / theme / doc / search / store / shortcuts
+          + 一个 DOM 渲染层；用 node --test 直接跑逻辑测试
+native/   Win32 + WebView2（430 行 C++）：窗口 / 资源解包 / 虚源映射 / 外链隔离
+```
+
+几个关键决定：
+
+- **不引入框架**：阅读器的状态很朴素（当前书 + 位置 + 设置），引入 React/Vue 只会让"零构建、双击即用"失效。
+- **页面映射成 `https://readbook.local`**：`ICoreWebView2_3::SetVirtualHostNameToFolderMapping` 让页面有正常 origin，
+  `localStorage` 才能持久化；老运行时自动退回 `file://`。
+- **前端编进 exe 资源**：`build.ps1` 把 html/css/js 变成 `RCDATA` + 一份路径清单 + 前端哈希，
+  启动时哈希不一致就整目录重解——所以改前端只需重新编译，不用带一堆文件。
+- **测试分三层**：逻辑用 node 单测；交互用 headless Chrome + CDP 在真页面里断言；打包后再用 CDP 在**真窗口**里验一遍（含重启验落盘）。
+
+## 目录结构
+
+```
+readbook-modern/
+├── dist/ReadBookModern.exe    单文件桌面版（366 KB，前端全内嵌）
+├── web/                       网页版
+│   ├── index.html  css/app.css
+│   ├── js/core/               encoding / theme / doc / search / store / shortcuts（UMD，可在 Node 里测）
+│   ├── js/ui/app.js           界面与交互
+│   ├── js/data/themes.js      21 套原版外观方案
+│   ├── tests/                 46 项单测
+│   └── tools/                 serve.js（本地服务）、ui-smoke.js（浏览器验收）
+├── native/                    桌面版套壳与构建/验收脚本
+├── docs/                      逆向报告、界面还原、配置格式、功能对照、验证记录、桌面版说明
+├── recovered/                 反编译取证产物（对话框真值、菜单树、字符串表、方案 ini、Ghidra 输出）
+└── tools/re/                  可复现的逆向流水线（解壳 / 资源解析 / UI 真值 / Ghidra）
+```
+
+## 验证
+
+| 层 | 命令 | 结果 |
+|---|---|---|
+| 单元测试 | `cd web && npm test` | **46 / 46** |
+| 浏览器验收 | `cd web && node tools/ui-smoke.js` | **23 / 23** |
+| 打包版验收 | `node native/probe-exe.js` | **12 / 12** |
+
+细节（含失败过的坑与修法）见 [`docs/05-验证记录.md`](docs/05-验证记录.md)。
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [`docs/01-逆向报告.md`](docs/01-逆向报告.md) | 样本清点、加壳判定与解壳、插件 ABI、资源清点、自校验、Ghidra 反编译结论 |
+| [`docs/02-界面还原.md`](docs/02-界面还原.md) | 43 个对话框、10 棵菜单树、86 条加速键的真值（含关键面板原文） |
+| [`docs/03-配置与方案格式.md`](docs/03-配置与方案格式.md) | `ReadBook.ini` 键表、`Favorites.ini`、`Project<N>` 外观方案的 40 token 布局与证据强度 |
+| [`docs/04-功能对照表.md`](docs/04-功能对照表.md) | 原版功能 → 现代版逐条对照：已实现 / 适配 / 未实现及原因 |
+| [`docs/05-验证记录.md`](docs/05-验证记录.md) | 三层验证的复现步骤、输出，以及踩过的坑 |
+| [`docs/06-桌面版-打包.md`](docs/06-桌面版-打包.md) | 套壳架构、数据落点、构建与两个 `rc.exe` 的坑 |
+
+## 已知限制
+
+- 桌面版仅 Windows 10 1809+ / 11（依赖系统自带 WebView2 Runtime）；**未签名**，首次运行可能弹 SmartScreen。
+- 无文件关联 / 右键菜单 / 安装包（需要安装器，与"轻量单文件"目标冲突）。
+- `ReadTime.4RB`(UPX) 与 `SetupWizard.4rb`(Petite) 的资源未解包，对应面板按 ini 键重建。
+- 外观方案串尾部 9 个整数语义未确证，按不透明字段原样保留（保证无损回写）。
+- 浏览器排版与原版 GDI 逐行绘制不可能逐像素一致：改字号/字体后分页点会变。
+
+## 许可与声明
+
+- 本仓库**自己写的代码与文档**：[MIT](LICENSE)。
+- **不含**原程序二进制；`ReadBook` 名称与相关权利归原作者余民所有，这里仅用于说明兼容对象。
+- `recovered/` 是对原程序资源的取证产物，**公开发布前请先看 [NOTICE.md](NOTICE.md)**
+  （其中含逐字文本与真实配置样本，建议脱敏或移出公开仓库）。
+- 桌面版依赖 Microsoft Edge WebView2 Runtime；构建时下载的 WebView2 SDK 不随仓库分发。

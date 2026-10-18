@@ -1,0 +1,30 @@
+{
+ "title": "",
+ "style": "0x80c40040",
+ "items": [
+  {
+   "id": 1107,
+   "class": "Edit",
+   "text": "",
+   "style": "0x50211044"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "确定",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1108,
+   "class": "Button",
+   "text": "删除半个汉字",
+   "style": "0x50010000"
+  }
+ ]
+}

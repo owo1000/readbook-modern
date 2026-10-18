@@ -1,0 +1,72 @@
+{
+ "title": "关于 ReadBook",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1096,
+   "class": "Button",
+   "text": "如何注册？",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1106,
+   "class": "Static",
+   "text": "",
+   "style": "0x50020001"
+  },
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "知道了!",
+   "style": "0x50030000"
+  },
+  {
+   "id": 1179,
+   "class": "Static",
+   "text": "Email: maker@Readbook.com.cn",
+   "style": "0x5002010c"
+  },
+  {
+   "id": 1119,
+   "class": "Static",
+   "text": "http://www.Readbook.com.cn",
+   "style": "0x5002010c"
+  },
+  {
+   "id": 1095,
+   "class": "Button",
+   "text": "我喜欢这个软件，我要注册",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1130,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000003"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "ReadBook Version 1.5",
+   "style": "0x5002008c"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "Copyright (C) 余民 1998,1999,2000,2001,2002",
+   "style": "0x50020000"
+  },
+  {
+   "id": 1190,
+   "class": "Static",
+   "text": "    本软件为共享软件，您有权复制并传播，但不能对本软件进行修改。您具体的权利和义务请参阅相关法律。\n    为了您更好的使用和对作者付出的劳动的尊重，请在使用本软件后注册。具体注册方法请按下方“如何注册”键查询。",
+   "style": "0x50020000"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "发现错误，请Email告知作者\n可以访问作者的网页以获得其他信息",
+   "style": "0x50020001"
+  }
+ ]
+}

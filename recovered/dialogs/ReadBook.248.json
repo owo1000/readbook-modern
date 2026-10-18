@@ -1,0 +1,24 @@
+{
+ "title": "关于...",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "知道了",
+   "style": "0x50010001"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "",
+   "style": "0x50000003"
+  },
+  {
+   "id": -1,
+   "class": "Static",
+   "text": "中文阅读软件\nReadBOOK.中国共享.net\nCopyright (C) 余民 1998,1999,2000",
+   "style": "0x50020001"
+  }
+ ]
+}

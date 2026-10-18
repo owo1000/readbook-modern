@@ -1,0 +1,54 @@
+{
+ "title": "卸载 ReadBOOK",
+ "style": "0x80c800c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "开始删除",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1170,
+   "class": "Button",
+   "text": "删除快捷方式",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1175,
+   "class": "Button",
+   "text": "关闭文件关联",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1172,
+   "class": "Button",
+   "text": "ReadBOOK系统配置",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1171,
+   "class": "Button",
+   "text": "文件信息文件及收藏书架",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1173,
+   "class": "Button",
+   "text": "ReadBOOK 程序文件",
+   "style": "0x50010003"
+  },
+  {
+   "id": 1174,
+   "class": "Button",
+   "text": "其他ReadBOOK插件",
+   "style": "0x50010003"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "title": "MIDI播放配置",
+ "style": "0x80c808c0",
+ "items": [
+  {
+   "id": 1,
+   "class": "Button",
+   "text": "确定",
+   "style": "0x50010001"
+  },
+  {
+   "id": 2,
+   "class": "Button",
+   "text": "取消",
+   "style": "0x50010000"
+  },
+  {
+   "id": 1000,
+   "class": "Button",
+   "text": "循环播放",
+   "style": "0x50010003"
+  }
+ ]
+}
