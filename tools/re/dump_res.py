@@ -3,7 +3,12 @@ import sys, io, os, re, struct
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import pefile
 
-OUT = os.path.join(os.environ["PI_SCRATCH_DIR"], "out", "res")
+# 样本目录：默认取环境变量 RB_SAMPLE，找不到就退回脚本同级的 sample/ 目录
+SAMPLE = os.environ.get("RB_SAMPLE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sample")
+# 输出根目录（默认 ./out）
+OUT_DIR = os.environ.get("RB_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "out")
+
+OUT = os.path.join(OUT_DIR, "res")
 os.makedirs(OUT, exist_ok=True)
 
 def dump_res(path, tag):
@@ -24,10 +29,10 @@ def dump_res(path, tag):
     for k, v in sorted(counts.items()):
         print("   %-14s %-16s %d bytes" % (k[0], k[1], v))
 
-dump_res(r"F:\readbook\ReadBook.exe", "main")
+dump_res(os.path.join(SAMPLE, "ReadBook.exe"), "main")
 for m in ["PlayMidi.4rb", "ReadTime.4RB", "SetupWizard.4rb", "PRINT.4RB", "DirectX.4RB"]:
     try:
-        dump_res(os.path.join(r"F:\readbook", m), m.split('.')[0])
+        dump_res(os.path.join(SAMPLE, m), m.split('.')[0])
     except Exception as ex:
         print(m, "ERR", ex)
 print("\nfiles:", len(os.listdir(OUT)))

@@ -3,16 +3,21 @@ import sys, io, os, datetime
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import pefile
 
-base = r"F:\readbook"
+# 样本目录：默认取环境变量 RB_SAMPLE，找不到就退回脚本同级的 sample/ 目录
+SAMPLE = os.environ.get("RB_SAMPLE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sample")
+# 输出根目录（默认 ./out）
+OUT_DIR = os.environ.get("RB_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "out")
+
+
 for f in ["DirectX.4RB","PRINT.4RB","PlayMidi.4rb","ReadTime.4RB","SetupWizard.4rb","RBBackup.DAT"]:
-    p = os.path.join(base, f)
+    p = os.path.join(SAMPLE, f)
     d = open(p, 'rb').read()
     off = 0
     if f.endswith(".DAT"):
         off = d.find(b'MZ')
         print("#"*70); print(f, "embedded PE at +0x%x, prefix=%s" % (off, d[:off].hex(' ')))
         d = d[off:]
-        p2 = os.path.join(os.environ["PI_SCRATCH_DIR"], "out", "rbbackup_inner.exe")
+        p2 = os.path.join(OUT_DIR, "out", "rbbackup_inner.exe")
         open(p2, 'wb').write(d)
         p = p2
     print("#"*70)

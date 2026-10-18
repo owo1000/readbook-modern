@@ -52,11 +52,11 @@ test('导入 Favorites.ini：历史文件与阅读位置', () => {
   const st = StoreApi.createStore(mem());
   const res = st.importFavoritesIni(favIni);
   assert.strictEqual(res.recent.length, 3);
-  assert.ok(res.recent[0].indexOf('一只想飞的猫') >= 0);
+  assert.ok(res.recent[0].indexOf('示例书籍') >= 0);
   assert.strictEqual(res.positions.length, 3);
   const withAddr = res.positions.filter((p) => p.address > 0);
   assert.strictEqual(withAddr.length, 2);
-  assert.strictEqual(res.positions[0].path.split(/[\\/]/).pop(), '一只想飞的猫.txt');
+  assert.strictEqual(res.positions[0].path.split(/[\\/]/).pop(), '示例书籍.txt');
   assert.strictEqual(res.defaultPath.length > 0, true);
 });
 

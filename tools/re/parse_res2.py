@@ -4,7 +4,12 @@ import sys, io, os, json, struct
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import pefile
 
-SCR = os.environ["PI_SCRATCH_DIR"]
+# 样本目录：默认取环境变量 RB_SAMPLE，找不到就退回脚本同级的 sample/ 目录
+SAMPLE = os.environ.get("RB_SAMPLE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sample")
+# 输出根目录（默认 ./out）
+OUT_DIR = os.environ.get("RB_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "out")
+
+SCR = OUT_DIR
 OUT = os.path.join(SCR, "out", "res_parsed")
 os.makedirs(OUT, exist_ok=True)
 RT = {4: "RT_MENU", 5: "RT_DIALOG", 6: "RT_STRING", 9: "RT_ACCELERATOR", 16: "RT_VERSION",
@@ -152,8 +157,8 @@ def parse_accel(data):
     return out
 
 res = {}
-for path, tag in [(r"F:\readbook\ReadBook.exe", "main"), (r"F:\readbook\PlayMidi.4rb", "playmidi"),
-                  (r"F:\readbook\ReadTime.4RB", "readtime"), (r"F:\readbook\SetupWizard.4rb", "setupwizard")]:
+for path, tag in [(os.path.join(SAMPLE, "ReadBook.exe"), "main"), (os.path.join(SAMPLE, "PlayMidi.4rb"), "playmidi"),
+                  (os.path.join(SAMPLE, "ReadTime.4RB"), "readtime"), (os.path.join(SAMPLE, "SetupWizard.4rb"), "setupwizard")]:
     pe = pefile.PE(path)
     dialogs, menus, strings, accels = {}, {}, {}, {}
     for tname, name, data in iter_res(pe):

@@ -3,7 +3,11 @@ import sys, io, hashlib, datetime, struct
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import pefile
 
-p = r"F:\readbook\ReadBook.exe"
+import os
+# 样本目录：默认取环境变量 RB_SAMPLE，找不到就退回脚本同级的 sample/ 目录
+SAMPLE = os.environ.get("RB_SAMPLE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sample")
+
+p = os.path.join(SAMPLE, "ReadBook.exe")
 d = open(p, 'rb').read()
 print("size", len(d), "sha256", hashlib.sha256(d).hexdigest())
 pe = pefile.PE(p, fast_load=True)

@@ -3,7 +3,7 @@
 import io, sys, json, os
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 
-ROOT = r"F:\给我最喜欢的AI\readbook-modern"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 d = json.load(open(os.path.join(ROOT, "recovered", "ui-truth", "dialogs.json"), encoding='utf-8'))
 m = json.load(open(os.path.join(ROOT, "recovered", "ui-truth", "menus.json"), encoding='utf-8'))
 acc = json.load(open(os.path.join(ROOT, "recovered", "accels.json"), encoding='utf-8'))

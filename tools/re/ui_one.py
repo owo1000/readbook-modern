@@ -16,6 +16,9 @@ import sys, io, os, json, ctypes as C
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import pefile
 
+# 输出根目录（默认 ./out）
+OUT_DIR = os.environ.get("RB_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "out")
+
 k32 = C.WinDLL('kernel32', use_last_error=True)
 u32 = C.WinDLL('user32', use_last_error=True)
 
@@ -176,7 +179,7 @@ def all_menus(path):
 if __name__ == '__main__':
     mode = sys.argv[1]
     path = sys.argv[2]
-    outdir = os.path.join(os.environ["PI_SCRATCH_DIR"], "out", "ui_truth2")
+    outdir = os.path.join(OUT_DIR, "ui_truth2")
     os.makedirs(outdir, exist_ok=True)
     tag = os.path.basename(path).split('.')[0]
     if mode == "ids":
