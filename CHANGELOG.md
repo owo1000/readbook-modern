@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.0.5 — 原生 Linux 版（deb 包）
+
+- 新增 `linux/` 构建目录：`make_deb.py`（Python 标准库直接构造 deb 的 ar 归档，无需 `dpkg-deb`）+ `build-deb.sh` 入口。
+- deb 包用系统 WebKitGTK（PyGObject）渲染同一份零依赖前端，不依赖 Chrome/Chromium；程序装 `/opt/readbook-modern/`，desktop/图标按 FHS 放 `/usr/share/`。
+- `Depends: python3, python3-gi, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0`；包内不含 maintainer script，避免升级时旧脚本中断安装。
+- 启动器用 `127.0.0.1:8765` 本地静态服务保证 localStorage origin 稳定，可用 `READBOOK_PORT` 改端口。
+- README 已标注支持 Linux 平台并给出构建/安装步骤。
+
 ## 1.0.4 — 即时改字、按编码另存、默认 UTF-8
 
 - 正文里鼠标选中文字即浮出编辑框，保存后立刻替换；`Ctrl+E` 的长文本局部编辑也走同一套修正记录。

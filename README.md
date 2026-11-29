@@ -1,10 +1,10 @@
 # ReadBook 现代版
 
 > 把 1998–2003 年的 Windows 中文阅读器 **ReadBook 1.5** 反编译还原，再用纯前端重写成现代阅读器。
-> 零依赖网页版 + 一个 366 KB 的单文件桌面版。
+> 零依赖网页版 + 一个 366 KB 的单文件 Windows 桌面版 + 一个 Linux deb 包（系统 WebKitGTK）。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)](#快速开始)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Linux%20deb-blue.svg)](#快速开始)
 [![Web](https://img.shields.io/badge/web-zero%20dependency-success.svg)](#快速开始)
 [![Tests](https://img.shields.io/badge/tests-68%20unit%20%2B%2034%20browser%20%2B%2012%20exe-brightgreen.svg)](#验证)
 
@@ -73,6 +73,41 @@ Linux 版通过 MinGW-w64 编译，运行时不链接 MSVC 的 `WebView2LoaderSt
 运行期数据在 `%LOCALAPPDATA%\ReadBookModern\`：`profile\`（书架/位置/书签/统计）、
 `app\`（解包出的前端）、`window.ini`（窗口尺寸）。删掉整个目录 = 彻底卸载干净。
 
+### Linux 版（deb 包，系统 WebKitGTK）
+
+Linux 版不依赖 Chrome/Chromium，直接用系统自带的 **WebKitGTK** 渲染同一份零依赖前端；
+程序装在 `/opt/readbook-modern/`，`.desktop` 与图标按 FHS 放 `/usr/share/`。
+
+**直接安装现成 deb：**
+
+```bash
+sudo apt install ./dist/readbook-modern_1.0.4_all.deb
+# 若提示缺依赖：
+sudo apt install python3-gi gir1.2-webkit2-4.1     # Debian 12 / Ubuntu 22.04+
+sudo apt install python3-gi gir1.2-webkit2-4.0     # Debian 11 / Ubuntu 20.04
+readbook-modern                                    # 或应用菜单里启动
+```
+
+**从源码构建 deb**（无需 `dpkg-deb`，纯 Python 标准库，Windows 上也能生成）：
+
+```bash
+sh linux/build-deb.sh
+# 产物：dist/readbook-modern_1.0.4_all.deb
+```
+
+`linux/make_deb.py` 用 Python 标准库直接构造 deb 的 ar 归档（`debian-binary` +
+`control.tar.gz` + `data.tar.gz`），包内不含任何 maintainer script；前端与图标从
+`web/` 和 `native/app.ico` 读取。调试时可用 `dpkg-deb -x` 查看解包结果：
+
+```bash
+dpkg-deb -x dist/readbook-modern_1.0.4_all.deb /tmp/rbcheck
+find /tmp/rbcheck -type f | sort
+```
+
+> 启动器用 `127.0.0.1:8765` 的本地静态服务加载前端，保证 `localStorage` 的 origin 稳定；
+> 端口被占用时可设 `READBOOK_PORT=9000`。Linux 下字体选择走网页版列表、另存为走浏览器下载
+> （Windows 原生对话框只在 Windows 桌面版可用）。
+
 ## 特性
 
 | | |
@@ -101,6 +136,7 @@ Linux 版通过 MinGW-w64 编译，运行时不链接 MSVC 的 `WebView2LoaderSt
 web/      原生 JS（无框架、无打包器）—— 逻辑拆成 encoding / theme / doc / search / store / shortcuts
           + 一个 DOM 渲染层；用 node --test 直接跑逻辑测试
 native/   Win32 + WebView2（430 行 C++）：窗口 / 资源解包 / 虚源映射 / 外链隔离
+linux/    Debian 包构建：make_deb.py（Python 标准库直接构造 ar 归档）+ build-deb.sh 入口
 ```
 
 几个关键决定：
@@ -118,16 +154,18 @@ native/   Win32 + WebView2（430 行 C++）：窗口 / 资源解包 / 虚源映�
 
 ```
 readbook-modern/
-├── dist/ReadBookModern.exe    单文件桌面版（366 KB，前端全内嵌）
-├── web/                       网页版
+├── dist/ReadBookModern.exe         单文件 Windows 桌面版（366 KB，前端全内嵌）
+├── dist/readbook-modern_1.0.4_all.deb  Linux deb 包（系统 WebKitGTK）
+├── web/                            网页版
 │   ├── index.html  css/app.css
-│   ├── js/core/               encoding / theme / doc / search / store / shortcuts（UMD，可在 Node 里测）
-│   ├── js/ui/app.js           界面与交互
-│   ├── js/data/themes.js      21 套原版外观方案
-│   ├── tests/                 46 项单测
-│   └── tools/                 serve.js（本地服务）、ui-smoke.js（浏览器验收）
-├── native/                    桌面版套壳与构建/验收脚本
-├── docs/                      逆向报告、界面还原、配置格式、功能对照、验证记录、桌面版说明
+│   ├── js/core/                     encoding / theme / doc / search / store / shortcuts（UMD，可在 Node 里测）
+│   ├── js/ui/app.js                 界面与交互
+│   ├── js/data/themes.js            21 套原版外观方案
+│   ├── tests/                       68 项单测
+│   └── tools/                       serve.js（本地服务）、ui-smoke.js（浏览器验收）
+├── native/                         Windows 桌面版套壳与构建/验收脚本
+├── linux/                          deb 构建：make_deb.py + build-deb.sh
+├── docs/                           逆向报告、界面还原、配置格式、功能对照、验证记录、桌面版说明
 ├── recovered/                 反编译取证产物（对话框真值、菜单树、字符串表、方案 ini、Ghidra 输出）
 └── tools/re/                  可复现的逆向流水线（解壳 / 资源解析 / UI 真值 / Ghidra）
 ```
@@ -155,8 +193,9 @@ readbook-modern/
 
 ## 已知限制
 
-- 桌面版仅 Windows 10 1809+ / 11（依赖系统自带 WebView2 Runtime）；**未签名**，首次运行可能弹 SmartScreen。
-- 无文件关联 / 右键菜单 / 安装包（需要安装器，与"轻量单文件"目标冲突）。
+- Windows 桌面版仅 Windows 10 1809+ / 11（依赖系统自带 WebView2 Runtime）；**未签名**，首次运行可能弹 SmartScreen。
+- Linux deb 包依赖 `python3-gi` + `gir1.2-webkit2-4.0/4.1`（系统自带 WebKitGTK），不依赖 Chrome；字体选择/另存为走网页版回退方案，没有 Windows 原生对话框。
+- 无文件关联 / 右键菜单（需要安装器，与"轻量单文件"目标冲突）；Linux 版以 deb 形式安装。
 - `ReadTime.4RB`(UPX) 与 `SetupWizard.4rb`(Petite) 的资源未解包，对应面板按 ini 键重建。
 - 外观方案串尾部 9 个整数语义未确证，按不透明字段原样保留（保证无损回写）。
 - 浏览器排版与原版 GDI 逐行绘制不可能逐像素一致：改字号/字体后分页点会变。
