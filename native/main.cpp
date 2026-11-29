@@ -15,19 +15,42 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shlwapi.h>
-#include <wrl.h>
+#include <commdlg.h>
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cwchar>
+#include <cwctype>
 #include <string>
 #include <vector>
-#include "WebView2.h"
+
+#ifdef RB_USE_WEBVIEW2_LOADER_DLL
+// Linux/MinGW 交叉编译：动态加载 WebView2Loader.dll，并用轻量 WRL 兼容层。
+#include <wrl.h>
+#include "wrl_compat.h"
+#else
+// Windows/MSVC 构建：使用官方 WRL 与 WebView2LoaderStatic.lib。
+#include <wrl.h>
 #include "WebView2EnvironmentOptions.h"
+#endif
 #include "WebView2.h"
 
+#ifdef _MSC_VER
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "advapi32.lib")
+#pragma comment(lib, "comdlg32.lib")   // ChooseFontW
+#endif
+
+// MinGW-w64 11 的头文件还没有这个 Win10 常量 / API，运行时动态解析。
+#ifndef DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+#define DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 ((DPI_AWARENESS_CONTEXT)-4)
+#endif
 
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
@@ -47,6 +70,299 @@ std::wstring g_iniPath;
 bool g_devtools = false;
 bool g_useVirtualHost = true;   // 能否把页面目录映射成 https://readbook.local
 std::wstring g_browserArgs;     // 透传给 WebView2 浏览器进程的参数（调试用）
+
+// ---------------------------------------------------------------- Web ↔ 原生消息
+// 页面用 chrome.webview.postMessage 请求打开 ChooseFontW，宿主用
+// PostWebMessageAsJson 把结果送回。JSON 解析只取本项目自己发出的几个键，
+// 不引入第三方 JSON 库，保持单文件、零外部依赖。
+
+std::wstring Utf8ToWide(const std::string& s) {
+  if (s.empty()) return L"";
+  int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), nullptr, 0);
+  std::wstring out(static_cast<size_t>(n), L'\0');
+  if (n > 0) MultiByteToWideChar(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), &out[0], n);
+  return out;
+}
+
+std::string WideToUtf8(const std::wstring& s) {
+  if (s.empty()) return std::string();
+  int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), nullptr, 0, nullptr, nullptr);
+  std::string out(static_cast<size_t>(n), '\0');
+  if (n > 0) WideCharToMultiByte(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), &out[0], n, nullptr, nullptr);
+  return out;
+}
+
+std::string JsonEscape(const std::string& s) {
+  std::string out;
+  for (unsigned char c : s) {
+    switch (c) {
+      case '"': out += "\\\""; break;
+      case '\\': out += "\\\\"; break;
+      case '\n': out += "\\n"; break;
+      case '\r': out += "\\r"; break;
+      case '\t': out += "\\t"; break;
+      default:
+        if (c < 0x20) {
+          char buf[8];
+          snprintf(buf, sizeof(buf), "\\u%04X", c);
+          out += buf;
+        } else {
+          out.push_back(static_cast<char>(c));
+        }
+    }
+  }
+  return out;
+}
+
+size_t JsonValueStart(const std::string& json, const char* key) {
+  std::string needle = std::string("\"") + key + "\"";
+  size_t p = json.find(needle);
+  if (p == std::string::npos) return std::string::npos;
+  p = json.find(':', p + needle.size());
+  if (p == std::string::npos) return std::string::npos;
+  ++p;
+  while (p < json.size() && std::isspace(static_cast<unsigned char>(json[p]))) ++p;
+  return p;
+}
+
+std::string JsonString(const std::string& json, const char* key, const std::string& fallback = std::string()) {
+  size_t p = JsonValueStart(json, key);
+  if (p == std::string::npos || p >= json.size() || json[p] != '"') return fallback;
+  ++p;
+  std::string out;
+  while (p < json.size()) {
+    char c = json[p++];
+    if (c == '"') break;
+    if (c != '\\') { out.push_back(c); continue; }
+    if (p >= json.size()) break;
+    char e = json[p++];
+    switch (e) {
+      case '"': out.push_back('"'); break;
+      case '\\': out.push_back('\\'); break;
+      case '/': out.push_back('/'); break;
+      case 'n': out.push_back('\n'); break;
+      case 'r': out.push_back('\r'); break;
+      case 't': out.push_back('\t'); break;
+      case 'b': out.push_back('\b'); break;
+      case 'f': out.push_back('\f'); break;
+      case 'u': {
+        if (p + 4 <= json.size()) {
+          unsigned cp = 0;
+          for (int i = 0; i < 4; ++i) {
+            char h = json[p + i];
+            cp <<= 4;
+            if (h >= '0' && h <= '9') cp += static_cast<unsigned>(h - '0');
+            else if (h >= 'a' && h <= 'f') cp += static_cast<unsigned>(h - 'a' + 10);
+            else if (h >= 'A' && h <= 'F') cp += static_cast<unsigned>(h - 'A' + 10);
+          }
+          p += 4;
+          if (cp < 0x80) out.push_back(static_cast<char>(cp));
+          else if (cp < 0x800) {
+            out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+          } else {
+            out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+          }
+        }
+        break;
+      }
+      default: out.push_back(e); break;
+    }
+  }
+  return out;
+}
+
+double JsonNumber(const std::string& json, const char* key, double fallback) {
+  size_t p = JsonValueStart(json, key);
+  if (p == std::string::npos || p >= json.size()) return fallback;
+  char* end = nullptr;
+  double v = std::strtod(json.c_str() + p, &end);
+  return end && end != json.c_str() + p ? v : fallback;
+}
+
+bool JsonBool(const std::string& json, const char* key, bool fallback) {
+  size_t p = JsonValueStart(json, key);
+  if (p == std::string::npos) return fallback;
+  if (json.compare(p, 4, "true") == 0) return true;
+  if (json.compare(p, 5, "false") == 0) return false;
+  return fallback;
+}
+
+int ScreenDpiY() {
+  HDC dc = GetDC(nullptr);
+  int dpi = dc ? GetDeviceCaps(dc, LOGPIXELSY) : 96;
+  if (dc) ReleaseDC(nullptr, dc);
+  return dpi > 0 ? dpi : 96;
+}
+
+/** 把 ChooseFontW 的结果（或取消）回传给页面。 */
+void ReplyFont(ICoreWebView2* webview, const std::string& id, bool ok,
+               const LOGFONTW& lf, int pointTenths) {
+  if (!webview) return;
+  int dpi = ScreenDpiY();
+  double point = pointTenths > 0
+      ? pointTenths / 10.0
+      : (lf.lfHeight < 0 ? -static_cast<double>(lf.lfHeight) * 72.0 / dpi : 12.0);
+  double px = point * dpi / 72.0;
+
+  std::string json = "{\"__rbNativeResult\":1,\"ok\":";
+  json += ok ? "true" : "false";
+  json += ",\"id\":\"" + JsonEscape(id) + "\"";
+  json += ",\"face\":\"" + JsonEscape(WideToUtf8(lf.lfFaceName)) + "\"";
+  json += ",\"point\":" + std::to_string(point);
+  json += ",\"sizePx\":" + std::to_string(std::lround(px));
+  json += ",\"bold\":" + (lf.lfWeight >= FW_BOLD ? "true" : "false");
+  json += ",\"italic\":" + (lf.lfItalic ? "true" : "false");
+  json += "}";
+  webview->PostWebMessageAsJson(Utf8ToWide(json).c_str());
+}
+
+void ShowFontDialog(ICoreWebView2* webview, const std::string& json) {
+  std::string id = JsonString(json, "id");
+  if (id.empty()) return;
+
+  int dpi = ScreenDpiY();
+  double point = JsonNumber(json, "point", 12);
+  if (point <= 0 || point > 1638) point = 12;
+
+  LOGFONTW lf = {};
+  lf.lfHeight = -static_cast<LONG>(std::lround(point * dpi / 72.0));
+  lf.lfWeight = JsonBool(json, "bold", false) ? FW_BOLD : FW_NORMAL;
+  lf.lfItalic = JsonBool(json, "italic", false) ? TRUE : FALSE;
+  lf.lfCharSet = DEFAULT_CHARSET;
+  std::wstring face = Utf8ToWide(JsonString(json, "face"));
+  wcsncpy(lf.lfFaceName, face.c_str(), LF_FACESIZE - 1);
+  lf.lfFaceName[LF_FACESIZE - 1] = L'\0';
+
+  COLORREF customColors[16] = {};
+  CHOOSEFONTW cf = {};
+  cf.lStructSize = sizeof(cf);
+  cf.hwndOwner = g_hwnd;
+  cf.lpLogFont = &lf;
+  cf.Flags = CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT | CF_EFFECTS;
+  cf.rgbFont = RGB(0, 0, 0);
+  cf.lpCustColors = customColors;
+
+  if (ChooseFontW(&cf)) {
+    ReplyFont(webview, id, true, lf, static_cast<int>(cf.iPoint));
+  } else {
+    ReplyFont(webview, id, false, lf, 0);
+  }
+}
+
+// ---------------------------------------------------------------- 另存为（原生）
+
+bool WriteFileBytes(const std::wstring& path, const void* data, DWORD size); // 定义在下方
+
+void ReplySave(ICoreWebView2* webview, const std::string& id, bool ok,
+               const std::wstring& path, const std::string& error) {
+  if (!webview) return;
+  std::string json = "{\"__rbNativeResult\":1,\"kind\":\"saveFile\",\"ok\":";
+  json += ok ? "true" : "false";
+  json += ",\"id\":\"" + JsonEscape(id) + "\"";
+  json += ",\"path\":\"" + JsonEscape(WideToUtf8(path)) + "\"";
+  json += ",\"error\":\"" + JsonEscape(error) + "\"}";
+  webview->PostWebMessageAsJson(Utf8ToWide(json).c_str());
+}
+
+bool Base64Decode(const std::string& in, std::string& out) {
+  static const char* alphabet =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  int value[256];
+  std::memset(value, -1, sizeof(value));
+  for (int i = 0; i < 64; ++i) value[static_cast<unsigned char>(alphabet[i])] = i;
+  out.clear();
+  out.reserve(in.size() * 3 / 4);
+  int bits = 0, nbits = 0;
+  for (size_t i = 0; i < in.size(); ++i) {
+    unsigned char c = static_cast<unsigned char>(in[i]);
+    if (c == '=') break;
+    if (c == '\r' || c == '\n' || c == ' ' || c == '\t') continue;
+    int v = value[c];
+    if (v < 0) return false;
+    bits = (bits << 6) | v;
+    nbits += 6;
+    if (nbits >= 8) {
+      nbits -= 8;
+      out.push_back(static_cast<char>((bits >> nbits) & 0xff));
+    }
+  }
+  return true;
+}
+
+UINT CodePageFor(const std::string& encoding) {
+  if (encoding == "gb18030" || encoding == "gbk" || encoding == "gb2312") return 54936;
+  if (encoding == "big5") return 950;
+  if (encoding == "utf-16le") return 1200;
+  if (encoding == "utf-16be") return 1201;
+  return CP_UTF8;
+}
+
+bool WriteTextEncoded(const std::wstring& path, const std::string& utf8,
+                      const std::string& encoding, bool bom) {
+  int wlen = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(),
+                                 static_cast<int>(utf8.size()), nullptr, 0);
+  std::wstring wide;
+  wide.resize(wlen > 0 ? static_cast<size_t>(wlen) : 0);
+  if (wlen > 0) {
+    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()),
+                        &wide[0], wlen);
+  }
+
+  std::string bytes;
+  if (bom) {
+    if (encoding == "utf-8") bytes.append("\xEF\xBB\xBF", 3);
+    else if (encoding == "utf-16le") bytes.append("\xFF\xFE", 2);
+    else if (encoding == "utf-16be") bytes.append("\xFE\xFF", 2);
+  }
+  int n = WideCharToMultiByte(CodePageFor(encoding), 0, wide.c_str(),
+                              static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+  if (n > 0) {
+    std::string body(static_cast<size_t>(n), '\0');
+    WideCharToMultiByte(CodePageFor(encoding), 0, wide.c_str(),
+                        static_cast<int>(wide.size()), &body[0], n, nullptr, nullptr);
+    bytes += body;
+  }
+  return WriteFileBytes(path, bytes.data(), static_cast<DWORD>(bytes.size()));
+}
+
+void ShowSaveDialog(ICoreWebView2* webview, const std::string& json) {
+  std::string id = JsonString(json, "id");
+  std::string encoding = JsonString(json, "encoding");
+  if (encoding.empty()) encoding = "utf-8";
+  bool bom = JsonBool(json, "bom", false);
+
+  std::string utf8;
+  if (!Base64Decode(JsonString(json, "data"), utf8)) {
+    ReplySave(webview, id, false, L"", "正文解码失败");
+    return;
+  }
+
+  wchar_t file[MAX_PATH] = {0};
+  std::wstring suggested = Utf8ToWide(JsonString(json, "name"));
+  if (suggested.empty()) suggested = L"readbook.txt";
+  wcsncpy(file, suggested.c_str(), MAX_PATH - 1);
+
+  OPENFILENAMEW ofn = {};
+  ofn.lStructSize = sizeof(ofn);
+  ofn.hwndOwner = g_hwnd;
+  ofn.lpstrFilter = L"文本文件 (*.txt)\0*.txt\0所有文件 (*.*)\0*.*\0\0";
+  ofn.lpstrFile = file;
+  ofn.nMaxFile = MAX_PATH;
+  ofn.lpstrDefExt = L"txt";
+  ofn.Flags = OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+  if (!GetSaveFileNameW(&ofn)) {
+    ReplySave(webview, id, false, L"", "");   // 用户取消，不报错
+    return;
+  }
+  if (!WriteTextEncoded(file, utf8, encoding, bom)) {
+    ReplySave(webview, id, false, L"", "写入文件失败，请检查目录权限");
+    return;
+  }
+  ReplySave(webview, id, true, file, "");
+}
 
 // ---------------------------------------------------------------- 路径与文件
 
@@ -159,6 +475,13 @@ bool ExtractApp(HINSTANCE inst, const std::wstring& appDir) {
   RemoveTree(appDir);
   if (!EnsureDir(appDir)) return false;
 
+#ifdef RB_USE_WEBVIEW2_LOADER_DLL
+  // 资源 ID 3 = WebView2Loader.dll，解包后动态加载，交付仍是单个 exe。
+  DWORD dllSize = 0;
+  const void* dll = LoadResourceData(inst, 3, &dllSize);
+  if (!dll || !WriteFileBytes(appDir + L"\\WebView2Loader.dll", dll, dllSize)) return false;
+#endif
+
   std::string list = ResourceText(inst, 1);    // ID_FILELIST
   size_t pos = 0;
   while (pos < list.size()) {
@@ -186,6 +509,120 @@ bool ExtractApp(HINSTANCE inst, const std::wstring& appDir) {
   WriteFileBytes(markPath, build.data(), static_cast<DWORD>(build.size()));
   return true;
 }
+
+// ---------------------------------------------------------------- WebView2Loader
+
+typedef HRESULT (STDMETHODCALLTYPE* CreateEnvironmentFn)(
+    PCWSTR, PCWSTR, ICoreWebView2EnvironmentOptions*,
+    ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler*);
+
+#ifdef RB_USE_WEBVIEW2_LOADER_DLL
+static CreateEnvironmentFn g_createEnvironment = nullptr;
+#else
+static CreateEnvironmentFn g_createEnvironment = &CreateCoreWebView2EnvironmentWithOptions;
+#endif
+
+#ifdef RB_USE_WEBVIEW2_LOADER_DLL
+
+/** 不依赖 WRL RuntimeClass 的最小 EnvironmentOptions 实现。 */
+class BasicEnvironmentOptions : public ICoreWebView2EnvironmentOptions {
+ public:
+  BasicEnvironmentOptions() : refs_(0), sso_(FALSE) {}
+
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppv) override {
+    if (!ppv) return E_POINTER;
+    if (IsEqualIID(riid, IID_IUnknown) ||
+        IsEqualIID(riid, IID_ICoreWebView2EnvironmentOptions)) {
+      *ppv = static_cast<ICoreWebView2EnvironmentOptions*>(this);
+      AddRef();
+      return S_OK;
+    }
+    *ppv = nullptr;
+    return E_NOINTERFACE;
+  }
+  ULONG STDMETHODCALLTYPE AddRef() override { return ++refs_; }
+  ULONG STDMETHODCALLTYPE Release() override {
+    ULONG left = --refs_;
+    if (!left) delete this;
+    return left;
+  }
+
+  HRESULT STDMETHODCALLTYPE get_AdditionalBrowserArguments(LPWSTR* value) override {
+    return CopyOut(value, args_);
+  }
+  HRESULT STDMETHODCALLTYPE put_AdditionalBrowserArguments(LPCWSTR value) override {
+    args_ = value ? value : L"";
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE get_Language(LPWSTR* value) override {
+    return CopyOut(value, language_);
+  }
+  HRESULT STDMETHODCALLTYPE put_Language(LPCWSTR value) override {
+    language_ = value ? value : L"";
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE get_TargetCompatibleBrowserVersion(LPWSTR* value) override {
+    return CopyOut(value, targetVersion_);
+  }
+  HRESULT STDMETHODCALLTYPE put_TargetCompatibleBrowserVersion(LPCWSTR value) override {
+    targetVersion_ = value ? value : L"";
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE get_AllowSingleSignOnUsingOSPrimaryAccount(BOOL* allow) override {
+    if (!allow) return E_POINTER;
+    *allow = sso_;
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE put_AllowSingleSignOnUsingOSPrimaryAccount(BOOL allow) override {
+    sso_ = allow;
+    return S_OK;
+  }
+
+ private:
+  static HRESULT CopyOut(LPWSTR* out, const std::wstring& src) {
+    if (!out) return E_POINTER;
+    size_t bytes = (src.size() + 1) * sizeof(wchar_t);
+    wchar_t* buf = static_cast<wchar_t*>(CoTaskMemAlloc(bytes));
+    if (!buf) return E_OUTOFMEMORY;
+    memcpy(buf, src.c_str(), bytes);
+    *out = buf;
+    return S_OK;
+  }
+
+  ULONG refs_;
+  BOOL sso_;
+  std::wstring args_;
+  std::wstring language_;
+  std::wstring targetVersion_;
+};
+
+bool LoadWebView2Loader() {
+  std::wstring appDll = g_appDir.empty() ? L"" : g_appDir + L"\\WebView2Loader.dll";
+  std::wstring exeDll = ExeDir() + L"\\WebView2Loader.dll";
+  const wchar_t* candidates[] = {
+      appDll.empty() ? nullptr : appDll.c_str(),
+      exeDll.c_str(),
+      L"WebView2Loader.dll"  // 系统 PATH
+  };
+  for (const wchar_t* path : candidates) {
+    if (!path) continue;
+    HMODULE mod = LoadLibraryW(path);
+    if (!mod) continue;
+    g_createEnvironment = reinterpret_cast<CreateEnvironmentFn>(
+        GetProcAddress(mod, "CreateCoreWebView2EnvironmentWithOptions"));
+    if (g_createEnvironment) return true;
+  }
+  return false;
+}
+
+#else  // _MSC_VER
+
+bool LoadWebView2Loader() {
+  // MSVC 构建直接静态链接 WebView2LoaderStatic.lib。
+  return true;
+}
+
+#endif
 
 // ---------------------------------------------------------------- 窗口尺寸记忆
 
@@ -215,10 +652,10 @@ void SaveWindowRect(HWND hwnd) {
   if (!GetWindowPlacement(hwnd, &wp)) return;
   RECT r = wp.rcNormalPosition;
   wchar_t buf[32];
-  swprintf_s(buf, L"%ld", r.left);   WritePrivateProfileStringW(L"Window", L"Left", buf, g_iniPath.c_str());
-  swprintf_s(buf, L"%ld", r.top);    WritePrivateProfileStringW(L"Window", L"Top", buf, g_iniPath.c_str());
-  swprintf_s(buf, L"%ld", r.right);  WritePrivateProfileStringW(L"Window", L"Right", buf, g_iniPath.c_str());
-  swprintf_s(buf, L"%ld", r.bottom); WritePrivateProfileStringW(L"Window", L"Bottom", buf, g_iniPath.c_str());
+  swprintf(buf, 32, L"%ld", static_cast<long>(r.left));   WritePrivateProfileStringW(L"Window", L"Left", buf, g_iniPath.c_str());
+  swprintf(buf, 32, L"%ld", static_cast<long>(r.top));    WritePrivateProfileStringW(L"Window", L"Top", buf, g_iniPath.c_str());
+  swprintf(buf, 32, L"%ld", static_cast<long>(r.right));  WritePrivateProfileStringW(L"Window", L"Right", buf, g_iniPath.c_str());
+  swprintf(buf, 32, L"%ld", static_cast<long>(r.bottom)); WritePrivateProfileStringW(L"Window", L"Bottom", buf, g_iniPath.c_str());
 }
 
 // ---------------------------------------------------------------- WebView2
@@ -240,7 +677,11 @@ void NavigateApp() {
 
 bool StartsWith(const std::wstring& s, const wchar_t* prefix) {
   size_t n = wcslen(prefix);
-  return s.size() >= n && !_wcsnicmp(s.c_str(), prefix, n);
+  if (s.size() < n) return false;
+  for (size_t i = 0; i < n; ++i) {
+    if (std::towlower(s[i]) != std::towlower(prefix[i])) return false;
+  }
+  return true;
 }
 
 HRESULT InitWebView(HWND hwnd) {
@@ -251,7 +692,7 @@ HRESULT InitWebView(HWND hwnd) {
         if (FAILED(result) || !env) {
           std::wstring msg = L"无法创建 WebView2 环境（HRESULT=0x";
           wchar_t hex[16];
-          swprintf_s(hex, L"%08X", static_cast<unsigned>(result));
+          swprintf(hex, 16, L"%08X", static_cast<unsigned>(result));
           msg += hex;
           msg += L"）。\n\n请确认系统已安装 WebView2 Runtime：\n"
                  L"https://developer.microsoft.com/microsoft-edge/webview2/";
@@ -294,7 +735,7 @@ HRESULT InitWebView(HWND hwnd) {
                     settings->put_AreDevToolsEnabled(g_devtools ? TRUE : FALSE);
                     settings->put_IsZoomControlEnabled(TRUE);
                     ComPtr<ICoreWebView2Settings3> settings3;
-                    if (SUCCEEDED(settings.As(&settings3)) && settings3) {
+                    if (SUCCEEDED(settings->QueryInterface(IID_PPV_ARGS(settings3.GetAddressOf()))) && settings3) {
                       settings3->put_AreBrowserAcceleratorKeysEnabled(TRUE);   // Ctrl+F / Ctrl+P 等
                     }
                   }
@@ -348,18 +789,46 @@ HRESULT InitWebView(HWND hwnd) {
                             return S_OK;
                           }).Get(), &tok);
 
+                  // 原生字体对话框：前端 postMessage → ChooseFontW → PostWebMessageAsJson
+                  g_webview->add_WebMessageReceived(
+                      Callback<ICoreWebView2WebMessageReceivedEventHandler>(
+                          [](ICoreWebView2* sender, ICoreWebView2WebMessageReceivedEventArgs* args) -> HRESULT {
+                            LPWSTR raw = nullptr;
+                            if (FAILED(args->get_Json(&raw)) || !raw) return S_OK;
+                            std::string json = WideToUtf8(raw);
+                            CoTaskMemFree(raw);
+                            if (json.find("\"__rbNative\"") != std::string::npos) {
+                              std::string kind = JsonString(json, "kind");
+                              if (kind == "chooseFont") ShowFontDialog(sender, json);
+                              else if (kind == "saveFile") ShowSaveDialog(sender, json);
+                            }
+                            return S_OK;
+                          }).Get(), &tok);
+
+                  // 在页面脚本之前打标记：前端据此判断是否可以使用原生对话框
+                  g_webview->AddScriptToExecuteOnDocumentCreated(
+                      L"(function(){try{if(window.chrome&&window.chrome.webview&&"
+                      L"window.chrome.webview.postMessage){window.__RB_HAS_NATIVE__=true;"
+                      L"window.__RB_HAS_NATIVE_FONT__=true;window.__RB_HAS_NATIVE_SAVE__=true;}}catch(e){}})();",
+                      Callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>(
+                          [](HRESULT, LPCWSTR) -> HRESULT { return S_OK; }).Get());
+
                   NavigateApp();
                   return S_OK;
                 }).Get());
       });
 
   // 调试参数（--remote-debugging-port 等）要透传给 WebView2 浏览器进程
-  ComPtr<CoreWebView2EnvironmentOptions> options;
+  ComPtr<ICoreWebView2EnvironmentOptions> options;
   if (!g_browserArgs.empty()) {
+#ifdef RB_USE_WEBVIEW2_LOADER_DLL
+    options = Microsoft::WRL::Make<BasicEnvironmentOptions>();
+#else
     options = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
+#endif
     if (options) options->put_AdditionalBrowserArguments(g_browserArgs.c_str());
   }
-  return CreateCoreWebView2EnvironmentWithOptions(nullptr, g_profileDir.c_str(), options.Get(), onEnv.Get());
+  return g_createEnvironment(nullptr, g_profileDir.c_str(), options.Get(), onEnv.Get());
 }
 
 // ---------------------------------------------------------------- 窗口过程
@@ -389,7 +858,18 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 int APIENTRY wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR cmdLine, int) {
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+#ifdef RB_USE_WEBVIEW2_LOADER_DLL
+  {
+    HMODULE u32 = GetModuleHandleW(L"user32.dll");
+    typedef BOOL (WINAPI* SetDpiContextFn)(DPI_AWARENESS_CONTEXT);
+    SetDpiContextFn setDpi = reinterpret_cast<SetDpiContextFn>(
+        u32 ? GetProcAddress(u32, "SetProcessDpiAwarenessContext") : nullptr);
+    if (setDpi) setDpi(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    else SetProcessDPIAware();
+  }
+#else
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+#endif
 
   // 命令行参数：
   //   --devtools                     允许打开开发者工具（默认关闭）
@@ -416,6 +896,10 @@ int APIENTRY wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR cmdLine, int) {
 
   if (!ExtractApp(inst, g_appDir)) {
     MessageBoxW(nullptr, L"解包前端资源失败，请检查 %LOCALAPPDATA% 目录权限。", kWindowTitle, MB_ICONERROR);
+    return 1;
+  }
+  if (!LoadWebView2Loader()) {
+    MessageBoxW(nullptr, L"无法加载 WebView2Loader.dll（应随 exe 一起解包）。", kWindowTitle, MB_ICONERROR);
     return 1;
   }
 

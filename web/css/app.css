@@ -187,6 +187,7 @@ body {
 .reader:focus { outline: none; }
 
 .paper {
+  font-style: var(--rb-font-style, normal);
   max-width: 40em;
   margin: 0 auto;
   padding: 44px 32px 45vh;
@@ -370,6 +371,24 @@ kbd {
 .theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .theme-card .swatch { height: 34px; border-radius: 7px; border: 1px solid rgba(0, 0, 0, 0.08); display: grid; place-items: center; font-size: 12px; }
 
+/* --------------------------------------------------------- 选中文字即时修改 */
+.quick-edit {
+  position: fixed; z-index: 75; width: 320px;
+  background: var(--chrome-bg); color: var(--chrome-fg);
+  border: 1px solid var(--chrome-border); border-radius: 12px;
+  box-shadow: var(--shadow-2); padding: 10px 12px;
+}
+.quick-edit[hidden] { display: none; }
+.quick-edit .qe-head { font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
+.quick-edit .qe-hint { float: right; font-weight: 400; color: var(--chrome-muted); font-size: 11px; }
+.quick-edit textarea {
+  width: 100%; height: 72px; resize: vertical; box-sizing: border-box;
+  font: inherit; font-size: 13px; padding: 6px 8px;
+  background: var(--chrome-bg); color: inherit;
+  border: 1px solid var(--chrome-border); border-radius: 7px;
+}
+.quick-edit .qe-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
 /* ------------------------------------------------------------------ 浮层 */
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--statusbar-h) + 62px);
@@ -392,9 +411,56 @@ kbd {
 .rest-tip[hidden] { display: none; }
 .rest-tip p { font-size: 12.5px; color: var(--chrome-muted); margin: 6px 0 10px; }
 
+/* --------------------------------------------------------- 字体选择（网页版） */
+.inline { display: flex; align-items: center; gap: 6px; }
+.inline input { flex: 1; min-width: 0; }
+.font-picker-main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+.font-picker-main select {
+  width: 100%; height: 230px; padding: 4px; font-size: 13px;
+  border: 1px solid var(--chrome-border); border-radius: 8px; background: #fff;
+}
+.font-picker-main select option { padding: 3px 6px; }
+.font-preview {
+  border: 1px solid var(--chrome-border); border-radius: 8px; background: #fff;
+  padding: 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  overflow: hidden;
+}
+.font-preview .sample { font-size: 21px; line-height: 1.6; overflow-wrap: anywhere; }
+.font-preview .meta { font-size: 12px; color: var(--chrome-muted); }
+
+/* --------------------------------------------------------- 鼠标位置滚屏指示 */
+.mouse-rail {
+  position: absolute; top: 10px; right: 8px; bottom: 10px; width: 20px;
+  z-index: 15; pointer-events: none;
+}
+.mouse-rail[hidden] { display: none; }
+.mouse-rail-track {
+  position: absolute; left: 8px; top: 0; bottom: 0; width: 4px; border-radius: 4px;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    transparent 32%, transparent 68%,
+    color-mix(in srgb, var(--accent) 55%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.mouse-rail-dead {
+  position: absolute; left: 6px; top: 32%; bottom: 32%; width: 8px;
+  border-top: 1px dashed var(--chrome-muted); border-bottom: 1px dashed var(--chrome-muted);
+  opacity: 0.45;
+}
+.mouse-rail-marker {
+  position: absolute; left: 2px; width: 16px; height: 10px; margin-top: -5px;
+  border-radius: 3px; background: var(--accent); box-shadow: var(--shadow-1);
+}
+.mouse-rail-label {
+  position: absolute; right: 24px; top: 0; transform: translateY(-50%);
+  white-space: nowrap; font: 11px/1 ui-monospace, Consolas, monospace;
+  color: var(--accent); background: var(--chrome-bg);
+  border: 1px solid var(--chrome-border); border-radius: 5px; padding: 3px 5px;
+}
+
 /* ------------------------------------------------------------------ 打印 */
 @media print {
-  .topbar, .statusbar, .shelf, .findbar, .modal-root, .toast, .rest-tip { display: none !important; }
+  .topbar, .statusbar, .shelf, .findbar, .modal-root, .toast, .rest-tip, .mouse-rail { display: none !important; }
   .app { display: block; }
   .reader { overflow: visible !important; }
   .paper {

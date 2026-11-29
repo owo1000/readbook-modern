@@ -24,13 +24,27 @@
     viewMode: 'scroll',    // scroll | page | double
     autoSpeed: 3,          // 1..9，对应原版 DefaultSpeed(12) 的档位化
     lineSpacingRule: false,// 「水线」：行间细线
+    defaultEncoding: 'utf-8', // 打开 txt 时默认按 UTF-8；可选 'auto' 自动判断
     smartJoin: false,      // 智能去硬回车
     tolerance: 6,          // 识别误差
     keepIndent: true,
     showStatus: true,
     showToc: false,
     restReminderMin: 45,   // ReadTime 插件默认 WarningSec=2700
-    fontOverride: ''
+    fontOverride: '',      // 字体名覆盖（原生字体对话框 / 网页版字体列表）
+    fontSizePx: 0,         // 字号覆盖（px）；0 表示跟随阅读方案的 5 档字号
+    fontBold: false,       // 字形：粗体 / 斜体
+    fontItalic: false,
+    mouseScroll: false,    // 鼠标上下位置控制滚屏（原版 MouseCon）
+    mouseSpeed: 5,         // 鼠标滚屏最高速度档 1~9
+    typographyEnabled: false,   // 排版矫正总开关
+    typoIndent: 2,              // 段首缩进：0/1/2 个全角空格
+    typoMergeHanEnding: true,   // 以汉字结尾的段落删除段落符（合并下一段）
+    typoChapterPrefixes: '第',  // 自定义章节前缀（数字与“第”始终识别）
+    typoDropNumericEnding: false, // 删除纯数字/段尾独立数字段落
+    typoRegex: '',              // 自定义正则：查找
+    typoRegexReplace: '',       // 自定义正则：替换
+    typoRegexFlags: 'g'         // 自定义正则：标志
   };
 
   function createStore(backend) {
@@ -132,7 +146,7 @@
           DelEnterSize: 'tolerance',
           AutoInsTime: 'restReminderMin',
           ViewToolBar: 'showStatus',
-          MouseCon: 'showStatus'
+          MouseCon: 'mouseScroll'   // 原版「鼠标控制」= 鼠标位置滚屏
         };
         Object.keys(map).forEach(function (k) {
           if (file[k] == null) return;

@@ -17,10 +17,11 @@
 
     <div class="tools">
       <button id="btnOpen" class="btn primary" title="打开文件 (Ctrl+O)">打开文件</button>
+      <button id="btnSaveAs" class="btn" title="另存为 TXT，可选编码 (Ctrl+S)">另存为</button>
       <button id="btnPaste" class="btn" title="把剪贴板内容当作一本书打开 (Ctrl+V)">打开剪贴板</button>
       <button id="btnShelf" class="btn" title="书架 / 文件框架 (`)">书架</button>
       <span class="sep"></span>
-      <label class="field" title="文本编码；auto 为自动判断（原版「自动判断编码」）">
+      <label class="field" title="文本编码；默认 UTF-8，也可切到自动判断（原版「自动判断编码」）">
         <span>编码</span>
         <select id="selEncoding"></select>
       </label>
@@ -42,6 +43,9 @@
       </label>
       <span class="sep"></span>
       <button id="btnAuto" class="btn" title="自动滚屏（Esc 停止，1~9 调速，← → / + - 微调）">自动滚屏</button>
+      <button id="btnMouse" class="btn" title="鼠标控制滚屏：鼠标越靠窗口上/下边缘，滚得越快（Ctrl+Shift+M）">鼠标滚屏</button>
+      <button id="btnFont" class="btn" title="选择字体（桌面版调用 Windows 原生字体对话框）">字体</button>
+      <button id="btnTypo" class="btn" title="排版矫正：开关规则可在设置中逐项调整">矫正排版</button>
       <button id="btnFind" class="btn" title="查找 (Ctrl+F)">查找</button>
       <button id="btnStats" class="btn" title="阅读统计 (Ctrl+Alt+R)">统计</button>
       <button id="btnSettings" class="btn" title="设置 (Ctrl+Alt+S)">设置</button>
@@ -77,6 +81,12 @@
       <p class="muted small">按 <kbd>?</kbd> 或点右上角「?」查看完整快捷键与功能对照。</p>
     </div>
     <div id="dropzone" class="dropzone">松手即可打开</div>
+    <div id="mouseRail" class="mouse-rail" hidden title="鼠标位置滚屏指示">
+      <div class="mouse-rail-track"></div>
+      <div class="mouse-rail-dead"></div>
+      <div id="mouseRailMarker" class="mouse-rail-marker"></div>
+      <span id="mouseRailLabel" class="mouse-rail-label">停</span>
+    </div>
   </main>
 
   <footer id="statusbar" class="statusbar">
@@ -98,6 +108,16 @@
     <button id="findPrev" class="btn small">上一个</button>
     <button id="findNext" class="btn small">下一个</button>
     <button id="findClose" class="icon">×</button>
+  </div>
+
+  <!-- 选中文字后浮出的即时修改框 -->
+  <div id="quickEdit" class="quick-edit" hidden>
+    <div class="qe-head">修改选中的文字 <span class="qe-hint">Ctrl+Enter 保存 · Esc 取消</span></div>
+    <textarea spellcheck="false" aria-label="修改后的文字"></textarea>
+    <div class="qe-foot">
+      <button id="qedCancel" class="btn small">取消</button>
+      <button id="qedSave" class="btn small primary">保存修改</button>
+    </div>
   </div>
 
   <!-- ===== 对话框 ===== -->
@@ -127,10 +147,14 @@
 <script src="js/data/themes.js"></script>
 <script src="js/core/encoding.js"></script>
 <script src="js/core/theme.js"></script>
+<script src="js/core/typography.js"></script>
 <script src="js/core/doc.js"></script>
 <script src="js/core/search.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/core/shortcuts.js"></script>
+<script src="js/core/fonts.js"></script>
+<script src="js/core/native.js"></script>
+<script src="js/core/mousescroll.js"></script>
 <script src="js/ui/app.js"></script>
 </body>
 </html>

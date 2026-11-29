@@ -7,11 +7,11 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./encoding.js'));
+    module.exports = factory(require('./encoding.js'), require('./typography.js'));
   } else {
-    root.RBDoc = factory(root.RBEncoding);
+    root.RBDoc = factory(root.RBEncoding, root.RBTypography);
   }
-})(typeof self !== 'undefined' ? self : this, function (Enc) {
+})(typeof self !== 'undefined' ? self : this, function (Enc, Typography) {
   'use strict';
 
   var SENTENCE_END = /[。！？…；：，、）》」』”’!?;:,.)\]}>~\-—]$/;
@@ -25,6 +25,28 @@
     s = s.replace(/\u00a0/g, ' ');
     if (o.expandTabs !== false) s = s.replace(/\t/g, '    ');
     return s;
+  }
+
+  /**
+   * 应用用户手动修正。每条记录保存「原文 + 第几次出现 + 替换文」，
+   * 于是重新排版 / 切换设置时用原文重做后，修正仍可无损叠加上去。
+   */
+  function applyEdits(text, edits) {
+    if (!edits || !edits.length) return text;
+    var out = text;
+    for (var i = 0; i < edits.length; i++) {
+      var e = edits[i];
+      if (!e || !e.from) continue;
+      var start = 0, idx = -1;
+      var nth = Math.max(0, e.nth | 0);
+      for (var k = 0; k <= nth; k++) {
+        idx = out.indexOf(e.from, start);
+        if (idx < 0) break;
+        start = idx + e.from.length;
+      }
+      if (idx >= 0) out = out.slice(0, idx) + (e.to || '') + out.slice(idx + e.from.length);
+    }
+    return out;
   }
 
   function splitLines(text) {
@@ -86,7 +108,8 @@
 
   /**
    * 构造文档。
-   * @param {{bytes?:Uint8Array, text?:string, encoding?:string, smartJoin?:boolean, tolerance?:number}} input
+   * @param {{bytes?:Uint8Array, text?:string, encoding?:string, smartJoin?:boolean,
+   *          tolerance?:number, typography?:object}} input
    */
   function create(input) {
     var encInfo = null;
@@ -97,6 +120,13 @@
       encInfo = { encoding: dec.encoding, detected: dec.detected };
     }
     var normalized = normalize(text, input);
+    var sourceText = normalized;          // 矫正前的文本，设置变更时用它重做
+    var typoInfo = null;
+    if (input.typography && input.typography.enabled && Typography) {
+      typoInfo = Typography.apply(normalized, input.typography);
+      normalized = typoInfo.text;
+    }
+    if (input.edits && input.edits.length) normalized = applyEdits(normalized, input.edits);
     var originalLines = splitLines(normalized);
     var lines = input.smartJoin ? smartJoin(originalLines.lines, { tolerance: input.tolerance }) : originalLines.lines;
 
@@ -105,11 +135,13 @@
       encoding: encInfo ? encInfo.encoding : (input.encoding || 'utf-8'),
       detection: encInfo ? encInfo.detected : null,
       text: normalized,
+      sourceText: sourceText,
       lines: lines,
       rawLineCount: originalLines.lines.length,
       totalChars: normalized.length,
-      size: input.bytes ? input.bytes.length : normalized.length,
-      smartJoined: !!input.smartJoin
+      size: input.bytes ? input.bytes.length : sourceText.length,
+      smartJoined: !!input.smartJoin,
+      typography: typoInfo
     };
     rebuildIndex(model);
     return model;
@@ -195,6 +227,7 @@
 
   return {
     normalize: normalize,
+    applyEdits: applyEdits,
     splitLines: splitLines,
     smartJoin: smartJoin,
     medianLineLength: medianLineLength,

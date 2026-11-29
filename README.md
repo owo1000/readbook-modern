@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)](#快速开始)
 [![Web](https://img.shields.io/badge/web-zero%20dependency-success.svg)](#快速开始)
-[![Tests](https://img.shields.io/badge/tests-46%20unit%20%2B%2023%20browser%20%2B%2012%20exe-brightgreen.svg)](#验证)
+[![Tests](https://img.shields.io/badge/tests-68%20unit%20%2B%2034%20browser%20%2B%2012%20exe-brightgreen.svg)](#验证)
 
 <p align="center">
   <img src="docs/screenshot.png" width="49%" alt="行模式">
@@ -52,9 +52,23 @@ cd web && npm run serve      # → http://localhost:5173/
 自己重新打包（改了前端之后）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File native\build.ps1   # 需要 VS2022；首次会自动下载 WebView2 SDK
-node native\probe-exe.js                                     # 打包版验收
+powershell -ExecutionPolicy Bypass -File build-windows.ps1              # Windows 入口（推荐）
+# 等价于：powershell -ExecutionPolicy Bypass -File native\build.ps1
+node native\probe-exe.js                                                # 打包版验收
 ```
+
+没有 Windows/VS2022 也可以用 Debian 系 Linux 交叉编译，产物同样是单文件 exe：
+
+```bash
+sudo apt install -y g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 \
+                    mingw-w64-x86-64-dev curl unzip ca-certificates   # 约 450 MB
+bash build-linux.sh              # 产物 dist/ReadBookModern.exe
+bash build-linux.sh --clean      # 顺手清理临时目录
+```
+
+Linux 版通过 MinGW-w64 编译，运行时不链接 MSVC 的 `WebView2LoaderStatic.lib`，
+而是把 `WebView2Loader.dll` 作为资源内嵌、首次运行时解包并动态加载，因此仍是一个 exe。
+`native/wrl_compat.h` 提供了 MinGW 缺失的 WRL `Callback` / `Make` 最小实现。
 
 运行期数据在 `%LOCALAPPDATA%\ReadBookModern\`：`profile\`（书架/位置/书签/统计）、
 `app\`（解包出的前端）、`window.ini`（窗口尺寸）。删掉整个目录 = 彻底卸载干净。
@@ -67,10 +81,16 @@ node native\probe-exe.js                                     # 打包版验收
 | **编码** | 自动识别 GB18030(GBK/GB2312) / Big5 / UTF-8 / UTF-16（含无 BOM），可手动覆盖重解码 |
 | **外观方案** | 4 套现代方案 + **21 套原版出厂方案完整还原**；方案串与 `ReadBook.ini` 的 `Project<N>` 无损互转 |
 | **自动滚屏** | 速度 1–9，`←`/`→`、`+`/`-` 微调，`Esc` 停止；页模式下按整页定时翻 |
+| **鼠标控制滚屏** | 鼠标在窗口上方/下方自动滚动，越靠边缘越快；中间 36% 为死区。`Ctrl+Shift+M` 开关，兼容原版 `MouseCon` |
+| **字体选择** | 桌面版调用 Windows 原生字体对话框（字体/字形/字号，Word 风格）；浏览器版提供带实时预览的字体列表。`Ctrl+Alt+F` 打开 |
 | **位置与书架** | 自动记住每本书读到哪；书架缓存正文，换设备只需带 exe |
 | **检索** | `Ctrl+F` 查找，支持 `?`/`*` 通配与区分大小写，全篇高亮 + 结果计数 |
 | **书签** | `Ctrl+Q` 加书签（自动带上下文），`Ctrl+B` 列表跳转 |
 | **智能去硬回车** | 按行宽中位数判定"被硬换行截断的段落"并接回去，阈值可调 |
+| **排版矫正** | 顶栏「矫正排版」一键开关：删首尾空格 + 0/1/2 全角空格缩进、汉字结尾段落合并、章节标题（第/数字/自定义前缀）保留段落符、删除数字页码段落、自定义正则重排。规则在「设置 → 排版矫正」里逐项配置 |
+| **即时改错字** | 鼠标选中正文即浮出编辑框，所见即所改；`Ctrl+E` 可打开长文本局部编辑。修改与排版矫正分开记录，重排/切设置不会丢失 |
+| **另存为 TXT** | `Ctrl+S` / 顶栏「另存为」：可选 UTF-8（有/无 BOM）、GB18030、Big5、UTF-16 LE/BE；可选保存「当前正文」或「原始正文」。桌面版用系统保存对话框，浏览器版直接下载 |
+| **默认 UTF-8** | 打开 txt 默认按 UTF-8 解码，避免中文 txt 被误判为 GBK；可在设置里改回自动判断，或临时用顶栏编码下拉切换 |
 | **阅读统计** | 每日/累计时长 + 45 分钟休息提醒（原版 `ReadTime.4RB` 插件的现代化） |
 | **原版兼容** | 可导入旧 `ReadBook.ini`（方案 + 阅读参数）与 `Favorites.ini`（历史文件 + 位置，字节偏移自动换算） |
 | **键盘** | 沿用原版快捷键：空格翻页、`Insert` 高速翻页、`1`–`9` 调速、`` ` `` 书架、`Alt+1..5` 字号 |
@@ -90,6 +110,8 @@ native/   Win32 + WebView2（430 行 C++）：窗口 / 资源解包 / 虚源映�
   `localStorage` 才能持久化；老运行时自动退回 `file://`。
 - **前端编进 exe 资源**：`build.ps1` 把 html/css/js 变成 `RCDATA` + 一份路径清单 + 前端哈希，
   启动时哈希不一致就整目录重解——所以改前端只需重新编译，不用带一堆文件。
+- **原生能力按需桥接**：页面 `chrome.webview.postMessage` → C++ `ChooseFontW` → `PostWebMessageAsJson`
+  回传字体、字号与字形；普通浏览器检测不到桥接时自动走内置字体列表，不引入任何依赖。
 - **测试分三层**：逻辑用 node 单测；交互用 headless Chrome + CDP 在真页面里断言；打包后再用 CDP 在**真窗口**里验一遍（含重启验落盘）。
 
 ## 目录结构
@@ -114,8 +136,8 @@ readbook-modern/
 
 | 层 | 命令 | 结果 |
 |---|---|---|
-| 单元测试 | `cd web && npm test` | **46 / 46** |
-| 浏览器验收 | `cd web && node tools/ui-smoke.js` | **23 / 23** |
+| 单元测试 | `cd web && npm test` | **68 / 68** |
+| 浏览器验收 | `cd web && node tools/ui-smoke.js` | **34 / 34** |
 | 打包版验收 | `node native/probe-exe.js` | **12 / 12** |
 
 细节（含失败过的坑与修法）见 [`docs/05-验证记录.md`](docs/05-验证记录.md)。

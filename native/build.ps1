@@ -164,7 +164,7 @@ $compile = @(
   ("cl /nologo /O2 /MT /EHsc /W3 /utf-8 /GS- /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN " +
    "/I`"sdk\include`" main.cpp resources.res /Fe`"$exePath`" " +
    "/link /SUBSYSTEM:WINDOWS /MANIFEST:NO /OPT:REF /OPT:ICF `"sdk\WebView2LoaderStatic.lib`" " +
-   "user32.lib gdi32.lib shell32.lib shlwapi.lib ole32.lib oleaut32.lib advapi32.lib uuid.lib")
+   "user32.lib gdi32.lib shell32.lib shlwapi.lib ole32.lib oleaut32.lib advapi32.lib comdlg32.lib uuid.lib")
 ) -join " && "
 
 Write-Step "使用 $vcvars"
