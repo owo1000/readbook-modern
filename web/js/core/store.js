@@ -30,6 +30,7 @@
     keepIndent: true,
     showStatus: true,
     showToc: false,
+    autoHideToolbar: false,   // 鼠标离开顶部一段时间后自动隐藏工具栏（移到窗口顶部可唤回）
     restReminderMin: 45,   // ReadTime 插件默认 WarningSec=2700
     fontOverride: '',      // 字体名覆盖（原生字体对话框 / 网页版字体列表）
     fontSizePx: 0,         // 字号覆盖（px）；0 表示跟随阅读方案的 5 档字号

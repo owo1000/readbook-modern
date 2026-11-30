@@ -13,6 +13,7 @@
 
 #include <windows.h>
 #include <cstddef>
+#include <functional>
 #include <utility>
 
 namespace Microsoft {
@@ -56,6 +57,10 @@ struct HandlerTraits;
 
 template <typename R, typename C, typename... Args>
 struct HandlerTraits<R (C::*)(Args...) const> {
+  // 这里必须显式声明 F：原先直接写 F fn_ 时 F 并无定义，GCC 报错
+  // "'F' does not name a type"，随后 Invoke 里也找不到 fn_。
+  using F = std::function<R(Args...)>;
+
   template <typename T>
   class Impl : public SimpleComObject<T> {
     F fn_;
@@ -70,6 +75,8 @@ struct HandlerTraits<R (C::*)(Args...) const> {
 
 template <typename R, typename C, typename... Args>
 struct HandlerTraits<R (C::*)(Args...)> {
+  using F = std::function<R(Args...)>;
+
   template <typename T>
   class Impl : public SimpleComObject<T> {
     F fn_;

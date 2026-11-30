@@ -20,6 +20,12 @@
 #
 #  注意：交叉编译走 MinGW-w64，因此 main.cpp 使用 RB_USE_WEBVIEW2_LOADER_DLL
 #        分支（不链接 MSVC 的 WebView2LoaderStatic.lib）。
+#
+#  修复记录（2026-11-30）：
+#    官方 WebView2 NuGet 包并不包含 EventToken.h（它在 MSVC 下由 Windows SDK
+#    提供）；MinGW-w64 通常也没有该文件或只有小写 eventtoken.h，导致
+#    WebView2.h:2120 报 "fatal error: EventToken.h: No such file or directory"。
+#    下面新增第 1.5 节，生成一份 ABI 兼容的 EventToken.h 垫片。
 # ============================================================================
 set -euo pipefail
 
@@ -69,12 +75,48 @@ if [ ! -f "$SDK/include/WebView2.h" ] || [ ! -f "$SDK/x64/WebView2Loader.dll" ];
     -o "$PKGTMP/wv2.nupkg"
   unzip -q -o "$PKGTMP/wv2.nupkg" -d "$PKGTMP/pkg"
   mkdir -p "$SDK/include" "$SDK/x64"
-  cp -f "$PKGTMP"/pkg/build/native/include/* "$SDK/include/"
+  cp -rf "$PKGTMP"/pkg/build/native/include/* "$SDK/include/"
   cp -f "$PKGTMP/pkg/build/native/x64/WebView2Loader.dll" "$SDK/x64/"
   rm -rf "$PKGTMP"
   trap - EXIT
 fi
 [ -f "$SDK/x64/WebView2Loader.dll" ] || { echo "错误：WebView2Loader.dll 缺失" >&2; exit 1; }
+
+# ---------------------------------------------------------------- 1.5 EventToken.h 兼容垫片
+# WebView2.h 里有 #include "EventToken.h"。MSVC 下该文件来自 Windows SDK，
+# 官方 NuGet 包不带它；MinGW-w64 要么没有，要么叫小写 eventtoken.h
+# （Linux 大小写敏感，照样找不到）。每次构建都无条件生成，避免旧缓存缺文件。
+# EventRegistrationToken 在 ABI 上就是一个 64 位 cookie，定义与 Windows SDK 一致。
+cat > "$SDK/include/EventToken.h" <<'EVENTTOKEN_EOF'
+/* MinGW-w64 compatibility shim for WebView2.h (#include "EventToken.h").
+ * The official WebView2 NuGet package does not ship this header; on MSVC
+ * builds it comes from the Windows SDK. Layout matches the SDK exactly:
+ *   typedef struct EventRegistrationToken { INT64 value; } EventRegistrationToken;
+ */
+#ifndef RB_EVENTTOKEN_SHIM_H
+#define RB_EVENTTOKEN_SHIM_H
+
+/* 若工具链已经提供了 eventtoken.h，就不要重复定义。 */
+#if !defined(__eventtoken_h__)
+#define __eventtoken_h__
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct EventRegistrationToken {
+    int64_t value;
+} EventRegistrationToken;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* !__eventtoken_h__ */
+#endif /* RB_EVENTTOKEN_SHIM_H */
+EVENTTOKEN_EOF
 
 # ---------------------------------------------------------------- 2. 临时构建目录
 # 放在 /tmp 可避开中文/空格路径；windres 与 g++ 都只吃 ASCII 路径最稳妥。
@@ -118,7 +160,7 @@ echo "[linux] 前端文件 ${#FILES[@]} 个，构建标记 $DIGEST"
 # ---------------------------------------------------------------- 4. 生成资源脚本
 cp -f "$NATIVE/main.cpp" "$NATIVE/wrl_compat.h" "$NATIVE/app.manifest" "$STAGE/"
 if [ -f "$NATIVE/app.ico" ]; then cp -f "$NATIVE/app.ico" "$STAGE/"; fi
-cp -f "$SDK/include/"* "$STAGE/sdk/include/"
+cp -rf "$SDK/include/"* "$STAGE/sdk/include/"
 cp -f "$SDK/x64/WebView2Loader.dll" "$STAGE/web/WebView2Loader.dll"
 
 {
@@ -164,6 +206,8 @@ EOF
 mkdir -p "$DIST"
 EXE="$DIST/ReadBookModern.exe"
 echo "[linux] 交叉编译中 ..."
+# 只加 -static-libgcc -static-libstdc++ 不够，libwinpthread 仍会动态依赖，
+# Windows 上会报“找不到 libwinpthread-1.dll”。这里用 -static 全静态链接。
 (
   cd "$STAGE"
   "$CXX" \
@@ -173,7 +217,7 @@ echo "[linux] 交叉编译中 ..."
     -DRB_USE_WEBVIEW2_LOADER_DLL \
     -I"$STAGE/sdk/include" \
     main.cpp resources.res -o "$EXE" \
-    -static-libgcc -static-libstdc++ \
+    -static \
     -luser32 -lgdi32 -lshell32 -lshlwapi \
     -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32
 )

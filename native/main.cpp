@@ -213,8 +213,11 @@ void ReplyFont(ICoreWebView2* webview, const std::string& id, bool ok,
   json += ",\"face\":\"" + JsonEscape(WideToUtf8(lf.lfFaceName)) + "\"";
   json += ",\"point\":" + std::to_string(point);
   json += ",\"sizePx\":" + std::to_string(std::lround(px));
-  json += ",\"bold\":" + (lf.lfWeight >= FW_BOLD ? "true" : "false");
-  json += ",\"italic\":" + (lf.lfItalic ? "true" : "false");
+  // C++ 里两个 const char* 不能用 + 拼接，必须逐段 append。
+  json += ",\"bold\":";
+  json += (lf.lfWeight >= FW_BOLD ? "true" : "false");
+  json += ",\"italic\":";
+  json += (lf.lfItalic ? "true" : "false");
   json += "}";
   webview->PostWebMessageAsJson(Utf8ToWide(json).c_str());
 }
@@ -236,17 +239,17 @@ void ShowFontDialog(ICoreWebView2* webview, const std::string& json) {
   wcsncpy(lf.lfFaceName, face.c_str(), LF_FACESIZE - 1);
   lf.lfFaceName[LF_FACESIZE - 1] = L'\0';
 
-  COLORREF customColors[16] = {};
   CHOOSEFONTW cf = {};
   cf.lStructSize = sizeof(cf);
   cf.hwndOwner = g_hwnd;
   cf.lpLogFont = &lf;
   cf.Flags = CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT | CF_EFFECTS;
-  cf.rgbFont = RGB(0, 0, 0);
-  cf.lpCustColors = customColors;
+  // CHOOSEFONT 的成员是 rgbColors（不是 rgbFont），也没有 lpCustColors
+  // （那是 CHOOSECOLOR 的成员）；iPointSize 的单位是 1/10 磅。
+  cf.rgbColors = RGB(0, 0, 0);
 
   if (ChooseFontW(&cf)) {
-    ReplyFont(webview, id, true, lf, static_cast<int>(cf.iPoint));
+    ReplyFont(webview, id, true, lf, static_cast<int>(cf.iPointSize));
   } else {
     ReplyFont(webview, id, false, lf, 0);
   }
@@ -723,7 +726,11 @@ HRESULT InitWebView(HWND hwnd) {
                   // 老运行时没有这个接口时退回 file:// 打开。
                   ComPtr<ICoreWebView2_3> webview3;
                   bool mapped = false;
-                  if (SUCCEEDED(g_webview->QueryInterface(IID_PPV_ARGS(webview3.GetAddressOf()))) && webview3) {
+                  // 不用 IID_PPV_ARGS：它依赖 __uuidof(T)，MinGW-w64 没有为 WebView2
+                  // 接口生成 __mingw_uuidof 特化，会链接失败。直接用 SDK 里的 IID 常量。
+                  if (SUCCEEDED(g_webview->QueryInterface(
+                          IID_ICoreWebView2_3,
+                          reinterpret_cast<void**>(webview3.GetAddressOf()))) && webview3) {
                     mapped = SUCCEEDED(webview3->SetVirtualHostNameToFolderMapping(
                         kVirtualHost, g_appDir.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW));
                   }
@@ -735,7 +742,9 @@ HRESULT InitWebView(HWND hwnd) {
                     settings->put_AreDevToolsEnabled(g_devtools ? TRUE : FALSE);
                     settings->put_IsZoomControlEnabled(TRUE);
                     ComPtr<ICoreWebView2Settings3> settings3;
-                    if (SUCCEEDED(settings->QueryInterface(IID_PPV_ARGS(settings3.GetAddressOf()))) && settings3) {
+                    if (SUCCEEDED(settings->QueryInterface(
+                            IID_ICoreWebView2Settings3,
+                            reinterpret_cast<void**>(settings3.GetAddressOf()))) && settings3) {
                       settings3->put_AreBrowserAcceleratorKeysEnabled(TRUE);   // Ctrl+F / Ctrl+P 等
                     }
                   }
@@ -794,7 +803,8 @@ HRESULT InitWebView(HWND hwnd) {
                       Callback<ICoreWebView2WebMessageReceivedEventHandler>(
                           [](ICoreWebView2* sender, ICoreWebView2WebMessageReceivedEventArgs* args) -> HRESULT {
                             LPWSTR raw = nullptr;
-                            if (FAILED(args->get_Json(&raw)) || !raw) return S_OK;
+                            // WebView2 接口里没有 get_Json，正确名字是 get_WebMessageAsJson。
+                            if (FAILED(args->get_WebMessageAsJson(&raw)) || !raw) return S_OK;
                             std::string json = WideToUtf8(raw);
                             CoTaskMemFree(raw);
                             if (json.find("\"__rbNative\"") != std::string::npos) {

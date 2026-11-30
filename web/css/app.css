@@ -45,7 +45,7 @@ body {
 .app {
   display: grid;
   grid-template-columns: auto 1fr;
-  grid-template-rows: var(--topbar-h) 1fr var(--statusbar-h);
+  grid-template-rows: auto 1fr var(--statusbar-h);
   grid-template-areas:
     "topbar topbar"
     "shelf  reader"
@@ -53,27 +53,43 @@ body {
   height: 100%;
 }
 
-.app.no-status { grid-template-rows: var(--topbar-h) 1fr 0; }
+.app.no-status { grid-template-rows: auto 1fr 0; }
 .app.no-status .statusbar { display: none; }
 
 /* ------------------------------------------------------------------ 顶栏 */
 .topbar {
   grid-area: topbar;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 14px;
+  /* 两行分组：品牌占左侧两行，右侧第一行是文件/阅读参数，第二行是功能按钮。
+     行高由内容决定（auto），窄窗口时各行内部还能继续换行，绝不会被裁掉。 */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 14px;
+  row-gap: 6px;
+  padding: 8px 14px;
   background: color-mix(in srgb, var(--chrome-bg) 88%, transparent);
   backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--chrome-border);
   z-index: 20;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  overflow: visible;
+  /* 自动隐藏：用 max-height 收起，grid 行高会跟着变到 0，正文自动上移 */
+  max-height: 240px;
+  transition: max-height 0.25s ease, opacity 0.2s ease, padding 0.25s ease;
 }
-.topbar::-webkit-scrollbar { height: 0; }
+.topbar.auto-hidden {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-bottom-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 
-.brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.brand {
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  grid-column: 1; grid-row: 1 / span 2;
+}
 .brand .logo {
   display: inline-grid;
   place-items: center;
@@ -84,7 +100,6 @@ body {
   font-size: 15px;
   font-weight: 600;
   box-shadow: var(--shadow-1);
-  transform: translateY(3px);
 }
 .brand .name { font-weight: 650; letter-spacing: 0.2px; }
 .brand .ver {
@@ -95,8 +110,19 @@ body {
   border-radius: 999px;
 }
 
-.tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.sep { width: 1px; height: 22px; background: var(--chrome-border); }
+.tools {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 6px 8px; min-width: 0;
+}
+.tools-primary   { grid-column: 2; grid-row: 1; }
+.tools-secondary { grid-column: 2; grid-row: 2; }
+.sep { width: 1px; height: 22px; background: var(--chrome-border); flex: 0 0 auto; }
+
+.autohide-toggle {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; color: var(--chrome-muted); white-space: nowrap; cursor: pointer;
+}
+.autohide-toggle input { margin: 0; accent-color: var(--accent); cursor: pointer; }
 
 .btn {
   appearance: none;
@@ -197,6 +223,7 @@ body {
   font-size: var(--rb-font-size);
   line-height: var(--rb-line-height);
   font-weight: var(--rb-bold);
+  font-style: var(--rb-italic, normal);
   white-space: pre-wrap;
   overflow-wrap: break-word;
   word-break: break-word;
@@ -470,7 +497,7 @@ kbd {
 }
 
 @media (max-width: 900px) {
-  .brand .ver, .field > span { display: none; }
+  .brand .ver, .field > span, .autohide-toggle span { display: none; }
   .paper { padding: 24px 18px 40vh; }
   .shelf { width: 220px; }
 }

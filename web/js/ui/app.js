@@ -18,6 +18,9 @@
   var Search = window.RBSearch;
   var StoreApi = window.RBStore;
   var Keys = window.RBKeys;
+  var Fonts = window.RBFonts;
+  var Native = window.RBNative;
+  var MouseScroll = window.RBMouseScroll;
 
   var store = StoreApi.createStore();
 
@@ -28,19 +31,24 @@
     doc: null,
     bookId: null,
     fileName: '',
-    encoding: 'auto',
+    encoding: 'utf-8',
+    edits: [],                 // 选中文字即时改字：{from,to,nth}，重排版时无损叠加
     ratio: 0,
     find: { open: false, re: null, matches: [], idx: -1, query: '', truncated: false },
     auto: { on: false, raf: 0, acc: 0 },
+    mouse: { on: false, raf: 0, y: 0, last: 0, acc: 0 },
+    autoHide: { timer: 0, lastMouseY: -1 },
     session: { start: Date.now(), lastActive: Date.now(), ms: 0 },
     lastTick: Date.now()
   };
 
   var $ = function (id) { return document.getElementById(id); };
   var el = {};
-  ['app', 'reader', 'paper', 'empty', 'selEncoding', 'selMode', 'selSize', 'selTheme',
-    'btnOpen', 'btnPaste', 'btnShelf', 'btnShelfClose', 'btnAuto', 'btnFind', 'btnStats', 'btnSettings',
-    'btnHelp', 'shelf', 'shelfList', 'shelfFilter', 'shelfMeta', 'stFile', 'stEncoding', 'stLines',
+  ['app', 'topbar', 'reader', 'paper', 'empty', 'selEncoding', 'selMode', 'selSize', 'selTheme',
+    'btnOpen', 'btnSaveAs', 'btnPaste', 'btnShelf', 'btnShelfClose', 'btnAuto', 'btnMouse',
+    'btnFont', 'btnTypo', 'btnFind', 'btnStats', 'btnSettings', 'btnHelp', 'chkAutoHideBar',
+    'mouseRail', 'mouseRailMarker', 'mouseRailLabel', 'quickEdit', 'qedCancel', 'qedSave',
+    'shelf', 'shelfList', 'shelfFilter', 'shelfMeta', 'stFile', 'stEncoding', 'stLines',
     'stPos', 'stSpeed', 'stReading', 'findbar', 'findInput', 'findWild', 'findCase', 'findCount',
     'findPrev', 'findNext', 'findClose', 'modalRoot', 'modalTitle', 'modalBody', 'modalFoot',
     'toast', 'restTip', 'restOk', 'fileInput', 'importInput', 'statusbar'].forEach(function (id) {
@@ -105,8 +113,11 @@
     var t = currentTheme();
     var vars = Theme.cssVars(t, S.settings.sizeIndex, S.settings);
     if (S.settings.fontOverride) {
-      vars['--rb-font-family'] = '"' + S.settings.fontOverride + '", ' + vars['--rb-font-family'];
+      vars['--rb-font-family'] = Fonts.cssFamily(S.settings.fontOverride) + ', ' + vars['--rb-font-family'];
     }
+    if (S.settings.fontSizePx) vars['--rb-font-size'] = S.settings.fontSizePx + 'px';
+    vars['--rb-bold'] = S.settings.fontBold ? '700' : (vars['--rb-bold'] || '400');
+    vars['--rb-italic'] = S.settings.fontItalic ? 'italic' : 'normal';
     vars['--rb-letter-spacing'] = (S.settings.letterSpacing || 0) + 'px';
     Object.keys(vars).forEach(function (k) {
       document.documentElement.style.setProperty(k, vars[k]);
@@ -122,19 +133,44 @@
   }
 
   /* ==================================================================== 文档 */
+  /** 统一的 Doc.create 参数：排版矫正规则 + 用户手动修正会随每次重建一起应用。 */
+  function docOptions(extra) {
+    var o = {
+      smartJoin: S.settings.smartJoin,
+      tolerance: S.settings.tolerance,
+      typography: {
+        enabled: !!S.settings.typographyEnabled,
+        typoIndent: S.settings.typoIndent,
+        typoMergeHanEnding: S.settings.typoMergeHanEnding,
+        typoChapterPrefixes: S.settings.typoChapterPrefixes,
+        typoDropNumericEnding: S.settings.typoDropNumericEnding,
+        typoRegex: S.settings.typoRegex,
+        typoRegexReplace: S.settings.typoRegexReplace,
+        typoRegexFlags: S.settings.typoRegexFlags
+      },
+      edits: S.edits
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+  }
+
+  /** 从源文本重建：切设置/改排版/即时改字后，手动修正仍在 S.edits 里叠加。 */
+  function rebuildFromSource(ratio) {
+    if (!S.doc) return;
+    S.doc = Doc.create(docOptions({ text: S.doc.sourceText, encoding: S.doc.encoding }));
+    render(ratio == null ? S.ratio : ratio, true);
+    updateStatus();
+  }
+
   function applySettingsToDoc() {
     if (!S.doc || !S.doc.bytes) return;
-    rebuildDoc(S.doc.bytes, S.encoding, { keepRatio: true });
+    // 编码没变时从源文本重建，避免丢失 sourceText；编码切换请走 rebuildDoc。
+    rebuildFromSource(S.ratio);
   }
 
   function rebuildDoc(bytes, encoding, opts) {
     var keep = S.ratio;
-    S.doc = Doc.create({
-      bytes: bytes,
-      encoding: encoding,
-      smartJoin: S.settings.smartJoin,
-      tolerance: S.settings.tolerance
-    });
+    S.doc = Doc.create(docOptions({ bytes: bytes, encoding: encoding }));
     S.encoding = encoding;
     el.selEncoding.value = encoding;
     render(keep || 0, opts && opts.keepRatio);
@@ -144,12 +180,8 @@
     var enc = encoding || S.encoding || 'auto';
     S.fileName = name || '未命名';
     S.bookId = 'book:' + S.fileName + ':' + bytes.length;
-    S.doc = Doc.create({
-      bytes: bytes,
-      encoding: enc,
-      smartJoin: S.settings.smartJoin,
-      tolerance: S.settings.tolerance
-    });
+    S.edits = [];
+    S.doc = Doc.create(docOptions({ bytes: bytes, encoding: enc }));
     S.encoding = enc;
     el.selEncoding.value = enc;
     el.empty.hidden = true;
@@ -179,7 +211,7 @@
       var bytes = new Uint8Array(reader.result);
       var det = Enc.detect(bytes);
       S.ratio = 0;
-      openBytes(bytes, file.name, 'auto');
+      openBytes(bytes, file.name, S.encoding);   // 默认按设置里的编码（默认 UTF-8）打开
       if (det.encoding !== 'utf-8' || det.confidence > 0.9) {
         // 不打扰用户：识别结果已写入状态栏
       }
@@ -544,12 +576,8 @@
       return;
     }
     S.ratio = (store.position(id) || {}).ratio || 0;
-    S.doc = Doc.create({
-      text: content,
-      encoding: (meta && meta.encoding) || 'utf-8',
-      smartJoin: S.settings.smartJoin,
-      tolerance: S.settings.tolerance
-    });
+    S.edits = [];
+    S.doc = Doc.create(docOptions({ text: content, encoding: (meta && meta.encoding) || 'utf-8' }));
     S.bookId = id;
     S.fileName = (meta && meta.name) || '未命名';
     el.empty.hidden = true;
@@ -589,7 +617,6 @@
       '    <label class="row"><span>字间距 (px)</span><input id="setLetter" type="number" step="0.5" min="0" max="8" value="' + s.letterSpacing + '"></label>' +
       '    <label class="row"><span>左右边距</span><input id="setMargin" type="number" step="1" min="0" max="30" value="' + (s.marginX || 0) + '"></label>' +
       '    <label class="row"><span>水线</span><input id="setRule" type="checkbox"' + (s.lineSpacingRule ? ' checked' : '') + '></label>' +
-      '    <label class="row"><span>字体覆盖</span><input id="setFont" type="text" placeholder="留空则用方案字体" value="' + escapeHtml(s.fontOverride || '') + '"></label>' +
       '  </div>' +
       '  <div>' +
       '    <h3>文本处理</h3>' +
@@ -598,8 +625,43 @@
       '    <h3>阅读时间</h3>' +
       '    <label class="row"><span>休息提醒(分)</span><input id="setRest" type="number" min="1" max="240" value="' + s.restReminderMin + '"></label>' +
       '    <label class="row"><span>显示状态栏</span><input id="setStatus" type="checkbox"' + (s.showStatus ? ' checked' : '') + '></label>' +
+      '    <label class="row"><span>默认编码</span><select id="setDefaultEnc">' +
+      '<option value="utf-8">UTF-8</option><option value="auto">自动判断</option><option value="gb18030">GB18030</option>' +
+      '<option value="big5">Big5</option><option value="utf-16le">UTF-16 LE</option><option value="utf-16be">UTF-16 BE</option>' +
+      '</select></label>' +
       '  </div>' +
       '</div>' +
+      '<h3>字体</h3>' +
+      '<p class="hint">桌面版点「系统字体…」打开 Windows 原生对话框（字体 / 字形 / 字号）；浏览器版在下方列表选择并实时预览。留空则用阅读方案的字体，字号留空跟随方案档位。</p>' +
+      '<div class="font-picker-main">' +
+      '  <div>' +
+      '    <label class="row"><span>筛选</span><input id="setFontFilter" type="text" placeholder="输入字体名"></label>' +
+      '    <select id="setFontFace" size="8"></select>' +
+      '  </div>' +
+      '  <div>' +
+      '    <div class="font-preview"><div class="sample" id="setFontPreview">中文阅读 ABC 123 字体预览</div><div class="meta" id="setFontPreviewMeta"></div></div>' +
+      '    <label class="row"><span>字体名</span><input id="setFont" type="text" placeholder="留空则用方案字体" value="' + escapeHtml(s.fontOverride || '') + '"></label>' +
+      '    <label class="row"><span>字号 (px)</span><input id="setFontSize" type="number" min="8" max="72" placeholder="' + currentFontPx() + '（跟随方案）" value="' + (s.fontSizePx || '') + '"></label>' +
+      '    <label class="row"><span>粗体</span><input id="setFontBold" type="checkbox"' + (s.fontBold ? ' checked' : '') + '></label>' +
+      '    <label class="row"><span>斜体</span><input id="setFontItalic" type="checkbox"' + (s.fontItalic ? ' checked' : '') + '></label>' +
+      '  </div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:6px">' +
+      '  <button class="btn" id="btnSystemFont" type="button">系统字体…</button>' +
+      '  <button class="btn" id="btnResetFont" type="button">跟随方案</button>' +
+      '</div>' +
+      '<h3>排版矫正</h3>' +
+      '<p class="hint">对网络小说常见的硬换行 / 缺失段落符做一次性修正，顶栏「矫正排版」可一键总开关；下列规则仅在开启时生效，且按编号顺序执行。矫正前的文本始终保留，改设置可无损重做。</p>' +
+      '<label class="row"><span>总开关</span><input id="setTypoOn" type="checkbox"' + (s.typographyEnabled ? ' checked' : '') + '></label>' +
+      '<p class="hint">① 段首空格 / 缩进：删除段落首尾空白，再统一补 0 / 1 / 2 个全角空格；章节标题不缩进。② 汉字结尾合并：普通段落以汉字结尾（而非句号等标点）时并入下一段。③ 章节标题保留：「第X章 / 第X回 / Chapter N」与自定义前缀开头的行保留段落符，不参与合并。④ 数字页码删除：删除整段为数字或段尾独立数字的页码 / 页眉页脚行。⑤ 自定义正则最先执行，非法正则只提示、不中断加载。</p>' +
+      '<label class="row"><span>段首空格</span><select id="setTypoIndent">' +
+      '<option value="0">不改动</option><option value="1">1 个全角空格</option><option value="2">2 个全角空格</option></select></label>' +
+      '<label class="row"><span>汉字结尾合并</span><input id="setTypoMerge" type="checkbox"' + (s.typoMergeHanEnding ? ' checked' : '') + '></label>' +
+      '<label class="row"><span>章节前缀</span><input id="setTypoPrefix" type="text" placeholder="如：第,卷,篇" value="' + escapeHtml(s.typoChapterPrefixes || '') + '"></label>' +
+      '<label class="row"><span>删数字页码段</span><input id="setTypoDrop" type="checkbox"' + (s.typoDropNumericEnding ? ' checked' : '') + '></label>' +
+      '<label class="row"><span>正则查找</span><input id="setTypoRe" type="text" placeholder="最先执行的自定义替换" value="' + escapeHtml(s.typoRegex || '') + '"></label>' +
+      '<label class="row"><span>替换为</span><input id="setTypoReTo" type="text" value="' + escapeHtml(s.typoRegexReplace || '') + '"></label>' +
+      '<label class="row"><span>标志</span><input id="setTypoFlags" type="text" value="' + escapeHtml(s.typoRegexFlags || 'g') + '"></label>' +
       '<h3>阅读方案</h3>' +
       '<div class="theme-grid">' +
       S.themes.map(function (t, i) {
@@ -618,6 +680,62 @@
       '</div>';
 
     openModal('设置', html, '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnSaveSettings">保存</button>', function (body, foot) {
+      body.querySelector('#setDefaultEnc').value = s.defaultEncoding || 'utf-8';
+      body.querySelector('#setTypoIndent').value = String(s.typoIndent || 0);
+
+      /* 设置面板内嵌字体选择器：列表 + 实时预览 + 原生系统字体对话框 */
+      var fontFace = body.querySelector('#setFontFace'),
+          fontFilter = body.querySelector('#setFontFilter'),
+          fontName = body.querySelector('#setFont'),
+          fontSize = body.querySelector('#setFontSize'),
+          fontBold = body.querySelector('#setFontBold'),
+          fontItalic = body.querySelector('#setFontItalic'),
+          fontPreview = body.querySelector('#setFontPreview'),
+          fontPreviewMeta = body.querySelector('#setFontPreviewMeta');
+      function fillFontList(q) {
+        var list = Fonts.filter(q), cur = fontName.value.trim();
+        fontFace.innerHTML = list.map(function (f) {
+          return '<option value="' + escapeHtml(f) + '"' + (f === cur ? ' selected' : '') + '>' +
+            escapeHtml(f) + (Fonts.isAvailable(f) ? '' : '（未安装）') + '</option>';
+        }).join('');
+        if (!fontFace.value && fontFace.options.length) fontFace.selectedIndex = 0;
+      }
+      function updateFontPreview() {
+        var name = fontName.value.trim() || fontFace.value || currentTheme().font || '宋体';
+        fontPreview.style.fontFamily = Fonts.cssFamily(name) + ', serif';
+        fontPreview.style.fontSize = (parseInt(fontSize.value, 10) || currentFontPx()) + 'px';
+        fontPreview.style.fontWeight = fontBold.checked ? '700' : '400';
+        fontPreview.style.fontStyle = fontItalic.checked ? 'italic' : 'normal';
+        fontPreviewMeta.textContent = name + ' · ' + fontPreview.style.fontSize +
+          (fontBold.checked ? ' · 粗体' : '') + (fontItalic.checked ? ' · 斜体' : '');
+      }
+      fontFilter.addEventListener('input', function () { fillFontList(fontFilter.value); });
+      fontFace.addEventListener('change', function () { fontName.value = fontFace.value; updateFontPreview(); });
+      [fontName, fontSize, fontBold, fontItalic].forEach(function (node) {
+        node.addEventListener('input', updateFontPreview);
+        node.addEventListener('change', updateFontPreview);
+      });
+      body.querySelector('#btnResetFont').addEventListener('click', function () {
+        fontName.value = ''; fontSize.value = '';
+        fontBold.checked = false; fontItalic.checked = false;
+        fillFontList(''); updateFontPreview();
+      });
+      body.querySelector('#btnSystemFont').addEventListener('click', function () {
+        if (!Native || !Native.isNative()) { toast('浏览器版请从左侧列表选择字体'); return; }
+        Native.chooseFont({
+          face: fontName.value.trim() || currentTheme().font || '宋体',
+          point: Fonts.pxToPoint(parseInt(fontSize.value, 10) || currentFontPx(), 96),
+          bold: fontBold.checked, italic: fontItalic.checked
+        }).then(function (r) {
+          if (!r) return;
+          fontName.value = r.face; fontSize.value = String(r.sizePx);
+          fontBold.checked = !!r.bold; fontItalic.checked = !!r.italic;
+          fillFontList(''); updateFontPreview();
+        });
+      });
+      fillFontList('');
+      updateFontPreview();
+
       body.querySelectorAll('[data-theme]').forEach(function (card) {
         card.addEventListener('click', function () {
           S.themeIndex = Number(card.dataset.theme);
@@ -645,10 +763,26 @@
         s.marginX = Math.max(0, Math.min(30, parseFloat(g('setMargin').value) || 0));
         s.lineSpacingRule = g('setRule').checked;
         s.fontOverride = g('setFont').value.trim();
+        var fsRaw = parseInt(g('setFontSize').value, 10);
+        s.fontSizePx = !fsRaw ? 0 : Math.max(8, Math.min(72, fsRaw));
+        s.fontBold = g('setFontBold').checked;
+        s.fontItalic = g('setFontItalic').checked;
         s.smartJoin = g('setSmart').checked;
         s.tolerance = Math.max(0, Math.min(20, parseInt(g('setTol').value, 10) || 0));
         s.restReminderMin = Math.max(1, parseInt(g('setRest').value, 10) || 45);
         s.showStatus = g('setStatus').checked;
+        s.defaultEncoding = g('setDefaultEnc').value;
+        S.encoding = s.defaultEncoding;
+        el.selEncoding.value = S.encoding;
+        s.typographyEnabled = g('setTypoOn').checked;
+        s.typoIndent = Math.max(0, Math.min(2, parseInt(g('setTypoIndent').value, 10) || 0));
+        s.typoMergeHanEnding = g('setTypoMerge').checked;
+        s.typoChapterPrefixes = g('setTypoPrefix').value.trim();
+        s.typoDropNumericEnding = g('setTypoDrop').checked;
+        s.typoRegex = g('setTypoRe').value;
+        s.typoRegexReplace = g('setTypoReTo').value;
+        s.typoRegexFlags = g('setTypoFlags').value.trim() || 'g';
+        el.btnTypo.classList.toggle('on', !!s.typographyEnabled);
         store.saveSettings(s);
         el.statusbar.style.display = s.showStatus ? '' : 'none';
         applyTheme();
@@ -742,7 +876,9 @@
     var html = '<p>本程序是对 1998–2003 年中文阅读器 <strong>ReadBook 1.5</strong>（作者余民）的现代化重写：' +
       '界面、数据与快捷键均来自对原程序的逆向还原（详见项目 <code>docs/</code> 目录）。</p>' +
       '<p class="hint">最大区别：原版依赖 Win32 GDI 绘制与 DirectX 全屏；现代版用浏览器排版，' +
-      '并补上了原版没有的：编码手动切换、书架缓存、阅读统计可视化、方案导入导出。</p>';
+      '并补上了原版没有的：编码手动切换、书架缓存、阅读统计可视化、方案导入导出。</p>' +
+      '<p class="hint">工具栏末尾的「自动隐藏」复选框：勾选后鼠标离开窗口顶部 3 秒，' +
+      '工具栏会自动收起；把鼠标移回窗口顶部即可唤回，类似 Windows 自动隐藏任务栏。</p>';
     Object.keys(g).forEach(function (k) {
       html += '<h3>' + k + '</h3>' + table(g[k]);
     });
@@ -808,36 +944,326 @@
       });
   }
 
-  /* 局部编辑：选中文本 → 编辑 → 回写（原版「双击局部编辑」，一次最多 16000 字） */
+  /* ============================================================ 选中文字即时改字 */
+  var quickEditInfo = null;
+
+  function selectionInfo() {
+    var sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount || !S.doc) return null;
+    var range = sel.getRangeAt(0);
+    if (!el.paper.contains(range.commonAncestorContainer)) return null;
+    var from = String(sel).slice(0, 16000);
+    if (!from) return null;
+    var pre = range.cloneRange();
+    pre.selectNodeContents(el.paper);
+    pre.setEnd(range.startContainer, range.startOffset);
+    var offset = pre.toString().length;
+    // 记录这是正文中第几次出现，重排版后仍能改到同一处
+    var nth = 0, pos = S.doc.text.indexOf(from);
+    while (pos >= 0 && pos < offset) { nth++; pos = S.doc.text.indexOf(from, pos + 1); }
+    return { from: from, nth: nth, rect: range.getBoundingClientRect() };
+  }
+
+  function showQuickEdit() {
+    var info = selectionInfo();
+    if (!info) { el.quickEdit.hidden = true; return; }
+    quickEditInfo = info;
+    el.quickEdit.querySelector('textarea').value = info.from;
+    el.quickEdit.hidden = false;
+    var r = info.rect, w = el.quickEdit.offsetWidth || 320, h = el.quickEdit.offsetHeight || 150;
+    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    var top = r.bottom + 8;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    el.quickEdit.style.left = left + 'px';
+    el.quickEdit.style.top = top + 'px';
+  }
+
+  function applyEdit(from, to, nth) {
+    if (!from) { toast('没有可替换的文字'); return; }
+    S.edits.push({ from: from, to: to || '', nth: nth || 0 });
+    rebuildFromSource(S.ratio);
+    el.quickEdit.hidden = true;
+    if (window.getSelection()) window.getSelection().removeAllRanges();
+    toast('已修改（重排版后仍保留）');
+  }
+
   function localEdit() {
     if (!S.doc) return;
     var sel = window.getSelection();
     var selected = sel ? String(sel).slice(0, 16000) : '';
     openModal('局部编辑',
-      '<p class="hint">选中文字后按 Ctrl+E，或直接在这里粘贴要替换的内容；替换会作用于当前书内容（不写回原文件）。</p>' +
+      '<p class="hint">选中文字后直接浮出编辑框；也可在这里按「原文 → 替换」精确改字。修改会随重排版一起保留。</p>' +
       '<label class="row"><span>查找</span><input id="edFrom" type="text" value="' + escapeHtml(selected.slice(0, 120)) + '"></label>' +
       '<label class="row"><span>替换为</span><textarea id="edTo">' + escapeHtml(selected) + '</textarea></label>',
-      '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnEdit">替换第一处</button>',
+      '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnEdit">替换</button>',
       function (body, foot) {
         foot.querySelector('#btnEdit').addEventListener('click', function () {
           var from = body.querySelector('#edFrom').value;
           var to = body.querySelector('#edTo').value;
           if (!from) { toast('查找内容为空'); return; }
-          var idx = S.doc.text.indexOf(from);
-          if (idx < 0) { toast('没找到这段文字'); return; }
-          var newText = S.doc.text.slice(0, idx) + to + S.doc.text.slice(idx + from.length);
-          var ratio = idx / (S.doc.text.length || 1);
-          S.doc = Doc.create({ text: newText, encoding: S.doc.encoding, smartJoin: S.settings.smartJoin, tolerance: S.settings.tolerance });
-          S.ratio = ratio;
-          render(ratio, true);
+          if (S.doc.text.indexOf(from) < 0) { toast('没找到这段文字'); return; }
+          applyEdit(from, to, 0);
           closeModal();
-          toast('已替换（仅内存，可另存为保存）');
         });
       });
   }
 
+  /* ============================================================ 字体选择 */
+  function currentFontPx() {
+    var vars = Theme.cssVars(currentTheme(), S.settings.sizeIndex, S.settings);
+    return parseInt(String(vars['--rb-font-size'] || '19px'), 10) || 19;
+  }
+  function applyFontSettings(face, sizePx, bold, italic) {
+    S.settings.fontOverride = face || '';
+    var px = Math.round(Number(sizePx) || 0);
+    S.settings.fontSizePx = px >= 8 && px <= 72 ? px : 0;
+    S.settings.fontBold = !!bold;
+    S.settings.fontItalic = !!italic;
+    store.saveSettings(S.settings);
+    applyTheme();
+  }
+  function dialogFont() {
+    if (Native && Native.isNative()) {
+      Native.chooseFont({
+        face: S.settings.fontOverride || currentTheme().font || '宋体',
+        point: Fonts.pxToPoint(S.settings.fontSizePx || currentFontPx(), 96),
+        bold: S.settings.fontBold,
+        italic: S.settings.fontItalic
+      }).then(function (r) {
+        if (!r) return;
+        applyFontSettings(r.face, r.sizePx, r.bold, r.italic);
+        toast('字体已设为 ' + r.face);
+      });
+      return;
+    }
+    var initial = S.settings.fontOverride || currentTheme().font || '宋体';
+    var px = S.settings.fontSizePx || currentFontPx();
+    var html = '<p class="hint">浏览器版是带实时预览的字体列表；桌面 exe 会打开 Windows 原生字体对话框（字体/字形/字号）。</p>' +
+      '<label class="row"><span>筛选</span><input id="fontFilter" type="text" placeholder="输入字体名"></label>' +
+      '<label class="row"><span>字体</span><select id="fontFace" size="8" style="min-width:220px;height:170px"></select></label>' +
+      '<label class="row"><span>字号</span><input id="fontSize" type="number" min="8" max="72" value="' + px + '"></label>' +
+      '<label class="row"><span>粗体</span><input id="fontBold" type="checkbox"' + (S.settings.fontBold ? ' checked' : '') + '></label>' +
+      '<label class="row"><span>斜体</span><input id="fontItalic" type="checkbox"' + (S.settings.fontItalic ? ' checked' : '') + '></label>' +
+      '<div id="fontPreview" style="border:1px solid var(--chrome-border);border-radius:8px;padding:14px;margin-top:8px">中文阅读 ABC 123 字体预览</div>';
+    openModal('选择字体', html,
+      '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnFontOk">应用</button>',
+      function (body, foot) {
+        var face = body.querySelector('#fontFace'), filter = body.querySelector('#fontFilter'),
+            size = body.querySelector('#fontSize'), bold = body.querySelector('#fontBold'),
+            italic = body.querySelector('#fontItalic'), preview = body.querySelector('#fontPreview');
+        function fill(q) {
+          var list = Fonts.filter(q);
+          face.innerHTML = list.map(function (f) {
+            return '<option value="' + escapeHtml(f) + '"' + (f === initial ? ' selected' : '') + '>' +
+              escapeHtml(f) + (Fonts.isAvailable(f) ? '' : '（未安装）') + '</option>';
+          }).join('');
+          if (!face.value && face.options.length) face.selectedIndex = 0;
+          update();
+        }
+        function update() {
+          preview.style.fontFamily = Fonts.cssFamily(face.value || initial) + ', serif';
+          preview.style.fontSize = (parseInt(size.value, 10) || 18) + 'px';
+          preview.style.fontWeight = bold.checked ? '700' : '400';
+          preview.style.fontStyle = italic.checked ? 'italic' : 'normal';
+        }
+        filter.addEventListener('input', function () { fill(filter.value); });
+        face.addEventListener('change', update);
+        size.addEventListener('input', update);
+        bold.addEventListener('change', update);
+        italic.addEventListener('change', update);
+        fill('');
+        foot.querySelector('#btnFontOk').addEventListener('click', function () {
+          applyFontSettings(face.value, size.value, bold.checked, italic.checked);
+          closeModal();
+          toast('字体已应用');
+        });
+      });
+  }
+
+  /* ============================================================ 鼠标位置滚屏 */
+  function setMouseScroll(on) {
+    S.mouse.on = !!on;
+    S.settings.mouseScroll = S.mouse.on;
+    store.saveSettings(S.settings);
+    el.btnMouse.classList.toggle('on', S.mouse.on);
+    el.mouseRail.hidden = !S.mouse.on;
+    if (S.mouse.on) {
+      S.mouse.last = performance.now();
+      S.mouse.acc = 0;
+      S.mouse.raf = requestAnimationFrame(mouseScrollFrame);
+    } else if (S.mouse.raf) {
+      cancelAnimationFrame(S.mouse.raf);
+      S.mouse.raf = 0;
+    }
+  }
+  function mouseScrollFrame(now) {
+    if (!S.mouse.on) return;
+    var dt = Math.min(0.1, Math.max(0, (now - S.mouse.last) / 1000));
+    S.mouse.last = now;
+    var h = el.reader.clientHeight || window.innerHeight || 1;
+    var y = S.mouse.y || h / 2;
+    var v = S.doc ? MouseScroll.velocity(y, h, S.settings.mouseSpeed) : 0;
+    var info = MouseScroll.info(y, h, S.settings.mouseSpeed);
+    el.mouseRailMarker.style.top = (info.percent * 100) + '%';
+    el.mouseRailLabel.style.top = (info.percent * 100) + '%';
+    el.mouseRailLabel.textContent = v > 0 ? '下' : (v < 0 ? '上' : '停');
+    if (v) {
+      if (isPaged()) {
+        var m = pageMetrics();
+        var step = MouseScroll.pageStep(v, dt, m.step, S.mouse.acc);
+        S.mouse.acc = step.acc;
+        if (step.pages) {
+          el.reader.scrollLeft = Math.max(0, Math.min(m.maxScroll, el.reader.scrollLeft + step.pages * m.step));
+          updateStatus();
+        }
+      } else {
+        el.reader.scrollTop += v * dt;
+      }
+    }
+    S.mouse.raf = requestAnimationFrame(mouseScrollFrame);
+  }
+
+  /* ============================================================ 另存为 TXT */
+  function encodeForDownload(text, encoding, bom) {
+    if (encoding === 'utf-8') {
+      var u8 = new TextEncoder().encode(text);
+      if (!bom) return u8;
+      var out = new Uint8Array(u8.length + 3);
+      out.set([0xEF, 0xBB, 0xBF], 0); out.set(u8, 3); return out;
+    }
+    if (encoding === 'utf-16le' || encoding === 'utf-16be') {
+      var le = encoding === 'utf-16le';
+      var bytes = [];
+      if (bom) bytes.push(le ? 0xFF : 0xFE, le ? 0xFE : 0xFF);
+      for (var i = 0; i < text.length; i++) {
+        var cp = text.charCodeAt(i);
+        if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < text.length) {
+          var lo = text.charCodeAt(i + 1);
+          if (lo >= 0xDC00 && lo <= 0xDFFF) {
+            cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00); i++;
+          }
+        }
+        if (cp < 0x10000) {
+          if (le) bytes.push(cp & 0xff, (cp >> 8) & 0xff);
+          else bytes.push((cp >> 8) & 0xff, cp & 0xff);
+        } else {
+          cp -= 0x10000;
+          var hi = 0xD800 + (cp >> 10), low = 0xDC00 + (cp & 0x3ff);
+          if (le) bytes.push(hi & 0xff, (hi >> 8) & 0xff, low & 0xff, (low >> 8) & 0xff);
+          else bytes.push((hi >> 8) & 0xff, hi & 0xff, (low >> 8) & 0xff, low & 0xff);
+        }
+      }
+      return new Uint8Array(bytes);
+    }
+    return null; // GB18030 / Big5 浏览器无编码器，交给桌面宿主
+  }
+  function downloadBytes(bytes, name) {
+    var blob = new Blob([bytes], { type: 'application/octet-stream' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function dialogSaveAs() {
+    if (!S.doc) { toast('先打开一本书'); return; }
+    var base = (S.fileName || 'readbook').replace(/\.[^.]+$/, '');
+    var html = '<label class="row"><span>文件名</span><input id="saveName" type="text" value="' + escapeHtml(base + '.txt') + '"></label>' +
+      '<label class="row"><span>编码</span><select id="saveEnc">' +
+      '<option value="utf-8">UTF-8（无 BOM）</option><option value="utf-8-bom">UTF-8（带 BOM）</option>' +
+      '<option value="gb18030">GB18030 / GBK / GB2312</option><option value="big5">Big5</option>' +
+      '<option value="utf-16le">UTF-16 LE</option><option value="utf-16be">UTF-16 BE</option></select></label>' +
+      '<label class="row"><span>内容</span><select id="saveScope">' +
+      '<option value="current">当前正文（含排版与修正）</option><option value="source">原始正文（矫正前）</option></select></label>' +
+      '<p class="hint">桌面版会打开 Windows 系统保存对话框并按所选编码写文件；浏览器版仅支持 UTF-8 / UTF-16 下载。</p>';
+    openModal('另存为 TXT', html,
+      '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnSaveConfirm">保存</button>',
+      function (body, foot) {
+        foot.querySelector('#btnSaveConfirm').addEventListener('click', function () {
+          var name = body.querySelector('#saveName').value.trim() || (base + '.txt');
+          var v = body.querySelector('#saveEnc').value;
+          var enc = v.replace('-bom', ''), bom = /-bom$/.test(v);
+          var text = body.querySelector('#saveScope').value === 'source' ? S.doc.sourceText : S.doc.text;
+          if (Native && Native.isNative()) {
+            Native.saveFile({ name: name, encoding: enc, bom: bom, text: text }).then(function (r) {
+              if (!r || !r.ok) { toast('保存失败：' + ((r && r.error) || '未知错误')); return; }
+              closeModal(); toast('已保存到 ' + r.path);
+            });
+            return;
+          }
+          var bytes = encodeForDownload(text, enc, bom);
+          if (!bytes) { toast('浏览器不支持写入该编码，请在桌面版使用'); return; }
+          downloadBytes(bytes, name); closeModal(); toast('已下载 ' + name);
+        });
+      });
+  }
+
+  /* ============================================================ 排版矫正开关 */
+  function setTypography(on) {
+    S.settings.typographyEnabled = !!on;
+    store.saveSettings(S.settings);
+    el.btnTypo.classList.toggle('on', S.settings.typographyEnabled);
+    rebuildFromSource(S.ratio);
+    toast(S.settings.typographyEnabled ? '排版矫正已开启' : '排版矫正已关闭');
+  }
+
+  /* ============================================================ 自动隐藏工具栏 */
+  var AUTO_HIDE_DELAY = 3000;   // 鼠标离开顶部区域后多久收起工具栏
+
+  function setToolbarHidden(hidden) {
+    el.topbar.classList.toggle('auto-hidden', !!hidden);
+  }
+  function isToolbarHidden() {
+    return el.topbar.classList.contains('auto-hidden');
+  }
+  function clearToolbarTimer() {
+    if (S.autoHide.timer) { clearTimeout(S.autoHide.timer); S.autoHide.timer = 0; }
+  }
+  function scheduleToolbarHide() {
+    clearToolbarTimer();
+    S.autoHide.timer = setTimeout(function () {
+      S.autoHide.timer = 0;
+      if (!S.settings.autoHideToolbar) return;
+      if (!el.modalRoot.hidden) return;          // 对话框打开时保持工具栏可见
+      setToolbarHidden(true);
+    }, AUTO_HIDE_DELAY);
+  }
+  // 顶部热区：工具栏可见时取它的底边；收起后至少保留 6px 作为唤回区域。
+  function toolbarHotZone() {
+    return Math.max(el.topbar.getBoundingClientRect().bottom, 6);
+  }
+  function onAutoHidePointer(y) {
+    if (!S.settings.autoHideToolbar) return;
+    if (y <= toolbarHotZone()) {
+      clearToolbarTimer();
+      if (isToolbarHidden()) setToolbarHidden(false);
+      return;
+    }
+    // 只在“鼠标刚离开顶部”时启动一次计时；之后即使继续在正文区移动，
+    // 只要没回到顶部，就按最初离开的时间收起（与 Windows 自动隐藏任务栏一致）。
+    if (!isToolbarHidden() && !S.autoHide.timer) scheduleToolbarHide();
+  }
+  function applyAutoHideToolbar() {
+    var on = !!S.settings.autoHideToolbar;
+    el.chkAutoHideBar.checked = on;
+    clearToolbarTimer();
+    if (!on) { setToolbarHidden(false); return; }
+    setToolbarHidden(false);
+    if (S.autoHide.lastMouseY < 0 || S.autoHide.lastMouseY > toolbarHotZone()) scheduleToolbarHide();
+  }
+
   /* ==================================================================== 事件 */
   function bindEvents() {
+    // 自动隐藏工具栏：鼠标回到窗口顶部唤回，离开顶部 3 秒后收起
+    document.addEventListener('mousemove', function (e) {
+      S.autoHide.lastMouseY = e.clientY;
+      S.mouse.y = e.clientY;
+      onAutoHidePointer(e.clientY);
+    }, { passive: true });
+    el.chkAutoHideBar.addEventListener('change', function () {
+      S.settings.autoHideToolbar = el.chkAutoHideBar.checked;
+      store.saveSettings(S.settings);
+      applyAutoHideToolbar();
+    });
+
     el.btnOpen.addEventListener('click', function () { el.fileInput.click(); });
     el.fileInput.addEventListener('change', function () {
       var files = Array.prototype.slice.call(el.fileInput.files || []);
@@ -848,7 +1274,7 @@
           var r = new FileReader();
           r.onload = function () {
             var bytes = new Uint8Array(r.result);
-            var d = Doc.create({ bytes: bytes, encoding: 'auto' });
+            var d = Doc.create(docOptions({ bytes: bytes, encoding: S.encoding }));
             var st = Doc.stats(d);
             var id = 'book:' + f.name + ':' + bytes.length;
             store.addBook({ id: id, name: f.name, size: bytes.length, chars: st.chars, lines: st.lines, encoding: d.encoding, at: Date.now() });
@@ -908,6 +1334,21 @@
     el.selTheme.addEventListener('change', function () {
       S.themeIndex = Number(el.selTheme.value);
       applyTheme();
+    });
+
+    el.btnSaveAs.addEventListener('click', dialogSaveAs);
+    el.btnFont.addEventListener('click', dialogFont);
+    el.btnMouse.addEventListener('click', function () { setMouseScroll(!S.mouse.on); });
+    el.btnTypo.addEventListener('click', function () { setTypography(!S.settings.typographyEnabled); });
+
+    // 选中文字 → 浮出即时编辑框
+    el.paper.addEventListener('mouseup', function () { setTimeout(showQuickEdit, 0); });
+    el.reader.addEventListener('mousedown', function (e) {
+      if (!el.quickEdit.contains(e.target)) el.quickEdit.hidden = true;
+    });
+    el.qedCancel.addEventListener('click', function () { el.quickEdit.hidden = true; });
+    el.qedSave.addEventListener('click', function () {
+      if (quickEditInfo) applyEdit(quickEditInfo.from, el.quickEdit.querySelector('textarea').value, quickEditInfo.nth);
     });
 
     el.btnAuto.addEventListener('click', toggleAuto);
@@ -1028,17 +1469,9 @@
       case 'close-file':
         S.doc = null; S.bookId = null; el.paper.textContent = '';
         el.empty.hidden = false; updateStatus(); return true;
-      case 'save-as': {
-        if (!S.doc) return true;
-        var blob = new Blob([S.doc.text], { type: 'text/plain;charset=utf-8' });
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = (S.fileName || 'readbook') .replace(/\.[^.]+$/, '') + '.utf8.txt';
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-        toast('已导出 UTF-8 副本');
-        return true;
-      }
+      case 'save-as': dialogSaveAs(); return true;
+      case 'choose-font': dialogFont(); return true;
+      case 'toggle-mouse-scroll': setMouseScroll(!S.mouse.on); return true;
       case 'find': toggleFind(true); return true;
       case 'find-next': toggleFind(true); findStep(1); return true;
       case 'find-prev': findStep(-1); return true;
@@ -1125,6 +1558,13 @@
       return '<option value="' + i + '">' + ['最小', '较小', '中', '较大', '最大'][i] + '</option>';
     }).join('');
     el.selSize.value = String(S.settings.sizeIndex);
+    // 默认编码：设置里可切回「自动判断」，否则默认 UTF-8
+    S.encoding = S.settings.defaultEncoding || 'utf-8';
+    el.selEncoding.value = S.encoding;
+    el.btnTypo.classList.toggle('on', !!S.settings.typographyEnabled);
+    el.btnMouse.classList.toggle('on', !!S.settings.mouseScroll);
+    el.mouseRail.hidden = !S.settings.mouseScroll;
+    el.quickEdit.hidden = true;
     if (!S.settings.showStatus) el.statusbar.style.display = 'none';
 
     // 自检/截图用的 URL 开关：?mode=page|double|scroll&size=0..4&theme=<序号>
@@ -1138,6 +1578,8 @@
 
     applyTheme();
     bindEvents();
+    applyAutoHideToolbar();
+    if (S.settings.mouseScroll) setMouseScroll(true);
     startClock();
     renderShelf();
     updateStatus();

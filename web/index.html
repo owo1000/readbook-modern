@@ -8,14 +8,16 @@
 </head>
 <body>
 <div id="app" class="app" data-mode="scroll">
-  <header class="topbar">
+  <header id="topbar" class="topbar">
     <div class="brand" title="ReadBook 1.5 的现代化重写实现">
       <span class="logo">读</span>
       <span class="name">ReadBook</span>
       <span class="ver">现代版</span>
     </div>
 
-    <div class="tools">
+    <!-- 两行工具栏：第一行文件与阅读参数，第二行功能按钮。
+         参照原版把控件分组，避免所有按钮挤在同一行被窗口右边缘裁掉。 -->
+    <div class="tools tools-primary">
       <button id="btnOpen" class="btn primary" title="打开文件 (Ctrl+O)">打开文件</button>
       <button id="btnSaveAs" class="btn" title="另存为 TXT，可选编码 (Ctrl+S)">另存为</button>
       <button id="btnPaste" class="btn" title="把剪贴板内容当作一本书打开 (Ctrl+V)">打开剪贴板</button>
@@ -41,7 +43,8 @@
         <span>方案</span>
         <select id="selTheme"></select>
       </label>
-      <span class="sep"></span>
+    </div>
+    <div class="tools tools-secondary">
       <button id="btnAuto" class="btn" title="自动滚屏（Esc 停止，1~9 调速，← → / + - 微调）">自动滚屏</button>
       <button id="btnMouse" class="btn" title="鼠标控制滚屏：鼠标越靠窗口上/下边缘，滚得越快（Ctrl+Shift+M）">鼠标滚屏</button>
       <button id="btnFont" class="btn" title="选择字体（桌面版调用 Windows 原生字体对话框）">字体</button>
@@ -50,6 +53,10 @@
       <button id="btnStats" class="btn" title="阅读统计 (Ctrl+Alt+R)">统计</button>
       <button id="btnSettings" class="btn" title="设置 (Ctrl+Alt+S)">设置</button>
       <button id="btnHelp" class="btn" title="帮助与快捷键">?</button>
+      <label class="autohide-toggle" title="勾选后，鼠标离开窗口顶部 3 秒会自动隐藏工具栏；把鼠标移回窗口顶部即可唤回（类似 Windows 自动隐藏任务栏）">
+        <input id="chkAutoHideBar" type="checkbox">
+        <span>自动隐藏</span>
+      </label>
     </div>
   </header>
 
