@@ -12,7 +12,7 @@ permissions:
 jobs:
   unit-tests:
     name: 单元测试（进程内，无浏览器）
-    runs-on: ubuntu-2022
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
   # --------------------------------------------------------------------------
   build-windows:
     name: 构建 Windows exe（MSVC / VS2022）
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - name: 缓存 WebView2 SDK
