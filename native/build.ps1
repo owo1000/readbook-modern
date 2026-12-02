@@ -57,14 +57,33 @@ if (-not (Test-Path $wv2Lib)) { throw "WebView2 SDK 不完整：缺少 $wv2Lib" 
 
 # ---------------------------------------------------------------- 2. 找 vcvars
 $vcvars = $null
-foreach ($c in @(
-    "D:\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat",
-    "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat",
-    "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat",
-    "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat",
-    "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-  )) { if (Test-Path $c) { $vcvars = $c; break } }
-if (-not $vcvars) { throw "找不到 vcvars64.bat（需要 Visual Studio 2022 或 Build Tools）" }
+
+# 优先用 vswhere 动态定位：GitHub Actions runner 上的 VS 版本与安装路径会随
+# 镜像更新变化（windows-latest 现在可能是 windows-2022 或 windows-2025），
+# 硬编码列表容易漏掉实际路径。vswhere 是 VS 自带组件，能列出所有已安装实例。
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (-not (Test-Path $vswhere)) {
+  $vswhere = "$env:ProgramFiles\Microsoft Visual Studio\Installer\vswhere.exe"
+}
+if (Test-Path $vswhere) {
+  foreach ($inst in (& $vswhere -products * -property installationPath 2>$null)) {
+    if (-not $inst) { continue }
+    $candidate = Join-Path $inst 'VC\Auxiliary\Build\vcvars64.bat'
+    if (Test-Path $candidate) { $vcvars = $candidate; break }
+  }
+}
+
+# 兜底：vswhere 不可用或没找到时，退回传统安装路径列表
+if (-not $vcvars) {
+  foreach ($c in @(
+      "D:\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat",
+      "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat",
+      "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat",
+      "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat",
+      "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+    )) { if (Test-Path $c) { $vcvars = $c; break } }
+}
+if (-not $vcvars) { throw "找不到 vcvars64.bat（需要 Visual Studio 2022 或 Build Tools；已尝试 vswhere 与常见安装路径）" }
 
 # ---------------------------------------------------------------- 3. ASCII 工作目录
 $work = Join-Path $env:PUBLIC "ReadBookModernBuild"
