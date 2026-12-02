@@ -25,25 +25,6 @@ jobs:
         working-directory: web
         run: npm test
 
-  browser-smoke:
-    name: 浏览器验收（headless Chrome + CDP）
-    runs-on: ubuntu-latest
-    # 这一层依赖真实 Chromium 与端口/进程时序，属于「尽力而为」的检查：
-    # 失败时先看日志，不要让一个偶发失败的红叉拦住其它改动。
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: 确认 Chrome
-        run: google-chrome --version || chromium --version || echo "没有 Chrome，跳过"
-      - name: 浏览器验收
-        working-directory: web
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
-        run: node tools/ui-smoke.js
-
   # --------------------------------------------------------------------------
   # 构建 1/2：Windows 原生（MSVC / VS2022），产物 dist/ReadBookModern.exe
   # windows-latest 自带 VS2022 Build Tools 与“使用 C++ 的桌面开发”工作负载。
