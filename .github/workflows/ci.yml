@@ -45,7 +45,7 @@ jobs:
         run: node tools/ui-smoke.js
 
   # --------------------------------------------------------------------------
-  # 构建 1/3：Windows 原生（MSVC / VS2022），产物 dist/ReadBookModern.exe
+  # 构建 1/2：Windows 原生（MSVC / VS2022），产物 dist/ReadBookModern.exe
   # windows-latest 自带 VS2022 Build Tools 与“使用 C++ 的桌面开发”工作负载。
   # --------------------------------------------------------------------------
   build-windows:
@@ -68,39 +68,9 @@ jobs:
           path: dist/ReadBookModern.exe
           if-no-files-found: error
 
-  # --------------------------------------------------------------------------
-  # 构建 2/3：在 Linux 上用 MinGW-w64 交叉编译 Windows exe，
-  # 产物同样是 dist/ReadBookModern.exe（前端 + WebView2Loader.dll 全内嵌）。
-  # --------------------------------------------------------------------------
-  build-linux-cross:
-    name: 构建 Windows exe（Linux 交叉编译 / MinGW-w64）
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: 安装 MinGW-w64 交叉编译工具链
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            g++-mingw-w64-x86-64-posix \
-            binutils-mingw-w64-x86-64 \
-            mingw-w64-x86-64-dev \
-            curl unzip ca-certificates
-      - name: 缓存 WebView2 SDK
-        uses: actions/cache@v4
-        with:
-          path: native/.sdk
-          key: ${{ runner.os }}-webview2-sdk-1.0.4258.31
-      - name: 交叉编译单文件 exe
-        run: bash build-linux.sh --clean
-      - name: 上传交叉编译 exe
-        uses: actions/upload-artifact@v4
-        with:
-          name: ReadBookModern-Linux-MinGW
-          path: dist/ReadBookModern.exe
-          if-no-files-found: error
 
   # --------------------------------------------------------------------------
-  # 构建 3/3：Linux deb 包（系统 WebKitGTK，纯 Python 标准库构造，无需编译器）
+  # 构建 2/2：Linux deb 包（系统 WebKitGTK，纯 Python 标准库构造，无需编译器）
   # --------------------------------------------------------------------------
   build-linux-deb:
     name: 构建 Linux deb 包（WebKitGTK）
