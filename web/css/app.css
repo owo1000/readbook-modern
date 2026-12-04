@@ -610,3 +610,9 @@ kbd {
 }
 .save-cover-none { color: var(--chrome-muted); font-size: 12px; }
 .save-cover-pick input[type="file"] { max-width: 240px; font-size: 12px; }
+
+/* EPUB 正文插图：块级居中，不随页宽溢出 */
+.rb-inline-image {
+  display: block; max-width: 100%; height: auto;
+  margin: .8em auto; border-radius: 4px;
+}

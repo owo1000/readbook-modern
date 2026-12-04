@@ -348,6 +348,38 @@ async function main() {
   })()`);
   check('EPUB：浏览器内写出并读回', epub.size > 200 && epub.title === '浏览器测试' && /第一章/.test(epub.chapter || ''), JSON.stringify(epub));
 
+  // 9a. EPUB 正文插图 + 每章独立网页
+  const epubImage = await evaluate(`(async () => {
+    const E = window.RBEpub;
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
+    const bytes = E.write({ title: '图片书', author: '', chapters: [
+      { title: '第一章', text: '正文内容。\\n' + E.imageMarker(5) + '\\n图后正文。', images: { 5: { data: png, mime: 'image/png' } } },
+      { title: '第二章', text: '第二章正文。' }
+    ] });
+    const names = E.createArchive(bytes).names();
+    const file = new File([bytes], 'image-book.epub', { type: 'application/epub+zip' });
+    const input = document.getElementById('fileInput');
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 100; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const p = document.getElementById('paper');
+      if (p.textContent.indexOf('图后正文') >= 0 && p.querySelector('img.rb-inline-image')) {
+        return {
+          img: p.querySelectorAll('img.rb-inline-image').length,
+          blobSrc: p.querySelector('img.rb-inline-image').src.indexOf('blob:') === 0,
+          chapters: document.getElementById('stLines').textContent,
+          separate: names.includes('OEBPS/Text/chapter_1.xhtml') && names.includes('OEBPS/Text/chapter_2.xhtml'),
+          nav: names.includes('OEBPS/Text/nav.xhtml')
+        };
+      }
+    }
+    return { img: 0, st: document.getElementById('stLines').textContent };
+  })()`);
+  check('EPUB：正文插图显示且每章独立 xhtml/nav',
+    epubImage.img === 1 && epubImage.blobSrc && /2 章/.test(epubImage.chapters || '') &&
+    epubImage.separate && epubImage.nav, JSON.stringify(epubImage));
+
   // 9. 设置面板：统一「智能排版矫正」规则链 + 自定义配色 ini
   const ui = await evaluate(`(() => {
     document.getElementById('btnSettings').click();
