@@ -559,6 +559,13 @@
     }
 
     var imageRefs = [], imageByPath = {};
+    function registerImage(path, mime) {
+      if (imageByPath[path]) return imageByPath[path];
+      var ref = { id: imageRefs.length, path: path, mime: mime || guessMime(path), href: path };
+      imageByPath[path] = ref;
+      imageRefs.push(ref);
+      return ref;
+    }
     var rich = function (html, path) {
       return htmlToRichText(html, path, { archive: archive, images: imageRefs, byPath: imageByPath });
     };
@@ -587,8 +594,6 @@
     for (var path in groups) {
       if (!Object.prototype.hasOwnProperty.call(groups, path)) continue;
       var group = groups[path];
-      var onlyCover = group.length === 1 && (isCoverTitle(group[0].title) || isCoverPath(path));
-      if (onlyCover && spine.length > 1) continue;
       var html = await textOf(path);
       if (group.length > 1) {
         var anchors = group.map(function (g) { return g.anchor; });
@@ -604,6 +609,34 @@
     // 目录没覆盖到 spine（或只指向封面页）：按阅读顺序 + <h1>~<h6> 标题补齐。
     // 不能按「正文字符数」判断：短小 EPUB 会被误判为解析失败而重复生成章节。
     var spinePaths = spine.map(function (id) { return resolvePath(opfPath, manifest[id].href); });
+
+    // 封面页：以前被 isCoverPath 过滤掉了，现在作为第一页保留（含插图占位符）。
+    var coverPagePath = meta.cover && meta.cover.page;
+    if (!coverPagePath) {
+      for (var ci = 0; ci < Math.min(spinePaths.length, 3); ci++) {
+        if (isCoverPath(spinePaths[ci]) && /\.x?html?$/i.test(spinePaths[ci])) {
+          coverPagePath = spinePaths[ci]; break;
+        }
+      }
+    }
+    if (coverPagePath && archive.has(coverPagePath) &&
+        !chapters.some(function (c) { return c.path === coverPagePath; })) {
+      var coverHtml = await textOf(coverPagePath);
+      var coverText = rich(coverHtml, coverPagePath).trim();
+      if (!coverText && meta.cover && meta.cover.path && archive.has(meta.cover.path)) {
+        coverText = imageMarker(registerImage(meta.cover.path, meta.cover.mime).id);
+      }
+      chapters.unshift({
+        title: '封面', text: coverText, href: coverPagePath, path: coverPagePath, kind: 'cover'
+      });
+    } else if (!coverPagePath && meta.cover && meta.cover.path && archive.has(meta.cover.path)) {
+      // 只有裸封面图片、没有封面 XHTML 的书，也合成一页
+      chapters.unshift({
+        title: '封面', text: imageMarker(registerImage(meta.cover.path, meta.cover.mime).id),
+        href: meta.cover.href || meta.cover.path, path: meta.cover.path, kind: 'cover'
+      });
+    }
+
     var missing = spinePaths.filter(function (p) {
       return !isCoverPath(p) && !Object.prototype.hasOwnProperty.call(groups, p);
     });
@@ -611,7 +644,6 @@
       if (!chapters.length) chapters = [];
       for (var s = 0; s < spine.length; s++) {
         var spath = spinePaths[s];
-        if (isCoverPath(spath)) continue;
         if (!archive.has(spath)) continue;
         if (chapters.some(function (c) { return c.path === spath; })) continue;
         var shtml = await textOf(spath);
@@ -624,6 +656,13 @@
         }
       }
     }
+
+    // 目录页：很多 EPUB 没有独立 nav/toc 文档，这里按最终章节表合成一页。
+    var tocEntries = chapters.map(function (c, i) { return (i + 1) + '. ' + c.title; });
+    var tocAt = chapters.length && (chapters[0].kind === 'cover' || isCoverTitle(chapters[0].title)) ? 1 : 0;
+    chapters.splice(tocAt, 0, {
+      title: '目录', text: tocEntries.join('\n'), href: '', path: '', kind: 'toc', synthetic: true
+    });
 
     var text = chapters.map(function (c) { return c.title + '\n' + c.text; }).join('\n\n');
     return {
