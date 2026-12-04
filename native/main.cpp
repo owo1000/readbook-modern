@@ -388,6 +388,52 @@ std::wstring LocalAppDataDir() {
   return out + L"\\ReadBookModern";
 }
 
+// ---------------------------------------------------------------- 配置 ini（前端设置持久化）
+
+// 只保留安全字符，避免前端传入路径穿越
+std::wstring ConfigIniPath(const std::string& name) {
+  std::wstring raw = Utf8ToWide(name);
+  std::wstring safe;
+  for (size_t i = 0; i < raw.size(); ++i) {
+    wchar_t c = raw[i];
+    if (iswalnum(c) || c == L'.' || c == L'_' || c == L'-') safe += c;
+  }
+  if (safe.empty() || safe == L"." || safe == L"..") safe = L"config.ini";
+  return LocalAppDataDir() + L"\\" + safe;
+}
+
+std::string ReadTextFileUtf8(const std::wstring& path) {
+  HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (h == INVALID_HANDLE_VALUE) return std::string();
+  LARGE_INTEGER size = {};
+  if (!GetFileSizeEx(h, &size) || size.QuadPart <= 0 || size.QuadPart > 8 * 1024 * 1024) {
+    CloseHandle(h);
+    return std::string();
+  }
+  std::string out(static_cast<size_t>(size.QuadPart), '\0');
+  DWORD read = 0;
+  BOOL ok = ReadFile(h, &out[0], static_cast<DWORD>(out.size()), &read, nullptr);
+  CloseHandle(h);
+  if (!ok) return std::string();
+  out.resize(read);
+  if (out.size() >= 3 && static_cast<unsigned char>(out[0]) == 0xEF &&
+      static_cast<unsigned char>(out[1]) == 0xBB && static_cast<unsigned char>(out[2]) == 0xBF) {
+    out.erase(0, 3);
+  }
+  return out;
+}
+
+void ReplyConfigIni(ICoreWebView2* webview, const std::string& id, const std::string& kind,
+                    bool ok, const std::string& data) {
+  if (!webview) return;
+  std::string json = "{\"__rbNativeResult\":1,\"kind\":\"" + JsonEscape(kind) +
+                     "\",\"id\":\"" + JsonEscape(id) + "\",\"ok\":";
+  json += ok ? "true" : "false";
+  json += ",\"data\":\"" + JsonEscape(data) + "\"}";
+  webview->PostWebMessageAsJson(Utf8ToWide(json).c_str());
+}
+
 bool EnsureDir(const std::wstring& path) {
   if (CreateDirectoryW(path.c_str(), nullptr)) return true;
   DWORD e = GetLastError();
@@ -811,6 +857,16 @@ HRESULT InitWebView(HWND hwnd) {
                               std::string kind = JsonString(json, "kind");
                               if (kind == "chooseFont") ShowFontDialog(sender, json);
                               else if (kind == "saveFile") ShowSaveDialog(sender, json);
+                              else if (kind == "readConfigIni") {
+                                ReplyConfigIni(sender, JsonString(json, "id"), kind, true,
+                                               ReadTextFileUtf8(ConfigIniPath(JsonString(json, "name"))));
+                              } else if (kind == "writeConfigIni") {
+                                std::string data;
+                                bool ok = Base64Decode(JsonString(json, "data"), data) &&
+                                          WriteTextEncoded(ConfigIniPath(JsonString(json, "name")),
+                                                           data, "utf-8", false);
+                                ReplyConfigIni(sender, JsonString(json, "id"), kind, ok, std::string());
+                              }
                             }
                             return S_OK;
                           }).Get(), &tok);

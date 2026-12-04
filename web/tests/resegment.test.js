@@ -38,3 +38,19 @@ test('makeDict 找出引号内重复词', () => {
 test('空文本安全', () => {
   assert.equal(RS.reSegment('', ''), '');
 });
+
+test('smartSegment 把硬换行规则合并进 legado 智能分段', () => {
+  const line = '　　这是一段被定宽硬换行切断的正文内容前半句还没有结束所以到了这里';
+  const text = [line, '下一行继续把这句话讲完并且以句号作为收尾标点结束段落吧啊', '', '　　下一段是另一个完整的段落。'].join('\n');
+  const out = RS.smartSegment(text, { tolerance: 8 });
+  assert.ok(out.info.hardJoined >= 1, JSON.stringify(out.info));
+  assert.ok(out.text.includes('下一行继续把这句话讲完'));
+  assert.ok(out.text.length > 0);
+});
+
+test('smartSegment 可关闭硬换行合并', () => {
+  const line = '　　这是一段被定宽硬换行切断的正文内容前半句还没有结束所以到了这里';
+  const text = [line, '下一行继续把这句话讲完并且以句号作为收尾标点结束段落吧啊'].join('\n');
+  const out = RS.smartSegment(text, { tolerance: 8, mergeHardWrapped: false });
+  assert.equal(out.info.hardJoined, 0);
+});

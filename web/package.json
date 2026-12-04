@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test",
     "serve": "node tools/serve.js",
-    "check": "node --check js/core/encoding.js && node --check js/core/theme.js && node --check js/core/resegment.js && node --check js/core/typography.js && node --check js/core/chapters.js && node --check js/core/epub.js && node --check js/core/doc.js && node --check js/core/search.js && node --check js/core/store.js && node --check js/core/shortcuts.js && node --check js/core/fonts.js && node --check js/core/mousescroll.js && node --check js/ui/app.js && node --check js/data/themes.js"
+    "check": "node --check js/core/encoding.js && node --check js/core/theme.js && node --check js/core/resegment.js && node --check js/core/typography.js && node --check js/core/chapters.js && node --check js/core/epub.js && node --check js/core/doc.js && node --check js/core/search.js && node --check js/core/store.js && node --check js/core/shortcuts.js && node --check js/core/fonts.js && node --check js/core/mousescroll.js && node --check js/core/native.js && node --check js/ui/app.js && node --check js/data/themes.js"
   },
   "keywords": [
     "reader",

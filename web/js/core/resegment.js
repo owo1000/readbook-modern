@@ -8,6 +8,9 @@
  * 保留 legado 的全部预处理/后处理正则原文；findNewLines 的核心状态机做了
  * 等价的紧凑实现（引号配对 + 列举合并 + 对话切分 + 概率补切）。
  *
+ * 来源：https://github.com/LegadoTeam/legado
+ * 许可：本文件的移植部分遵循上游 GPL-3.0（详见仓库根目录 NOTICE.md）
+ *
  * 纯函数、无 DOM 依赖。
  */
 (function (root, factory) {
@@ -199,8 +202,87 @@
       .replace(/\n(\s*)/g, '\n');
   }
 
+  // ---------------------------------------------------------------- 智能分段入口
+  var SENTENCE_END = /[。！？…；：，、）》」』”’!?;:,.)\]}>~\-—]$/;
+
+  function medianLineLength(lines) {
+    var lens = [];
+    for (var i = 0; i < lines.length; i++) {
+      var n = String(lines[i] || '').trim().length;
+      if (n > 0) lens.push(n);
+    }
+    if (!lens.length) return 0;
+    lens.sort(function (a, b) { return a - b; });
+    return lens[Math.floor(lens.length / 2)];
+  }
+
+  /**
+   * 原 readbook「智能去硬回车」规则：按行宽中位数把被硬换行截断的段落接回去。
+   * 现已合并进 legado 智能分段，不再作为独立开关。
+   */
+  function joinHardWrapped(lines, tolerance) {
+    var tol = tolerance >= 0 ? tolerance : 6;
+    var width = medianLineLength(lines);
+    if (width < 20) return { lines: lines.slice(), merged: 0 };
+    var out = [], merged = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var cur = lines[i];
+      var next = i + 1 < lines.length ? lines[i + 1] : null;
+      var trimmed = String(cur).trim();
+      if (next !== null && trimmed.length >= width - tol &&
+          !SENTENCE_END.test(trimmed) && String(next).trim().length > 0 &&
+          !/^[\s　]/.test(next) &&
+          !/^[0-9０-９]+[.、)）]/.test(String(next).trim()) &&
+          !/^第[0-9０-９一二三四五六七八九十百千]+[章节回幕]/.test(String(next).trim())) {
+        out.push(cur + String(next).replace(/^\s+/, ''));
+        merged++; i++;
+      } else {
+        out.push(cur);
+      }
+    }
+    return { lines: out, merged: merged };
+  }
+
+  /**
+   * 智能分段总入口：先合并硬换行与汉字结尾段落，再按 legado 规则重分段。
+   * @param {string} content
+   * @param {object} [opts] {tolerance:number, mergeHardWrapped:boolean, chapterName:string, dropNumericEnding:boolean}
+   * @returns {{text:string, info:object}}
+   */
+  function smartSegment(content, opts) {
+    var o = opts || {};
+    var s = String(content == null ? '' : content);
+    var info = { hardJoined: 0, resegmented: 0, dropped: 0 };
+    if (!s) return { text: s, info: info };
+
+    var lines = s.split(/\r\n|\r|\n/);
+    if (o.mergeHardWrapped !== false) {
+      var joined = joinHardWrapped(lines, o.tolerance == null ? 6 : o.tolerance);
+      lines = joined.lines;
+      info.hardJoined = joined.merged;
+    }
+    var pre = lines.join('\n');
+
+    if (o.dropNumericEnding) {
+      var before = pre;
+      pre = pre.split('\n').filter(function (l) {
+        var t = String(l).replace(/^[\s　]+|[\s　]+$/g, '');
+        return !(t && (/^[0-9\-—–.．]+$/.test(t) || /^第\s*[0-9一二三四五六七八九十]+\s*页$/.test(t)));
+      }).join('\n');
+      if (pre !== before) info.dropped = 1;
+    }
+
+    var out = reSegment(pre, o.chapterName || '');
+    if (out !== pre) info.resegmented = 1;
+    out = out.replace(/\n{3,}/g, '\n\n');
+    return { text: out, info: info };
+  }
+
   return {
     reSegment: reSegment,
+    smartSegment: smartSegment,
+    joinHardWrapped: joinHardWrapped,
+    medianLineLength: medianLineLength,
     findNewLines: findNewLines,
     makeDict: makeDict,
     splitQuote: splitQuote,

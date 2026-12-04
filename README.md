@@ -200,6 +200,26 @@ readbook-modern/
 - 外观方案串尾部 9 个整数语义未确证，按不透明字段原样保留（保证无损回写）。
 - 浏览器排版与原版 GDI 逐行绘制不可能逐像素一致：改字号/字体后分页点会变。
 
+## 代码引用与致谢（Grateful）
+
+本项目的「智能标题识别 / 智能分段 / EPUB 读写」三项能力移植自
+**[legado（阅读 3.0）](https://github.com/LegadoTeam/legado)**。这些规则和算法是中文网络小说阅读领域多年沉淀的结果，
+在此向 legado 团队及全体贡献者致以衷心感谢。
+
+| 本项目文件 | legado 上游来源 | 引用内容 |
+|---|---|---|
+| [`web/js/core/chapters.js`](web/js/core/chapters.js) | [`txtTocRule.json`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/assets/defaultData/txtTocRule.json)、[`TextFile.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/TextFile.kt)、[`ContentProcessor.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentProcessor.kt) | 25 条默认章节标题正则（逐字保留）、`getTocRule()` 自动择优算法、`sameTitleLineMatcher` 的「移除重复标题」规则 |
+| [`web/js/core/resegment.js`](web/js/core/resegment.js) | [`ContentHelp.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentHelp.kt) | `reSegment` / `findNewLines` 的预处理与后处理正则链、引号状态机与对话切分逻辑 |
+| [`web/js/core/epub.js`](web/js/core/epub.js) | [`EpubFile.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/EpubFile.kt)、[`EpubToc.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/EpubToc.kt)、[`EpubWriter.java`](https://github.com/LegadoTeam/legado/blob/master/modules/book/src/main/java/me/ag2s/epublib/epub/EpubWriter.java)、[`EpubReader.java`](https://github.com/LegadoTeam/legado/blob/master/modules/book/src/main/java/me/ag2s/epublib/epub/EpubReader.java) | EPUB 容器读写流程与 OPF / NCX 生成结构（`mimetype` 必须为首项且不压缩等约定）；上游使用的 `com.positiondev.epublib:epublib-core` 未被引入，本项目为零依赖自行实现 |
+
+移植时做了必要的 JS 适配：把上游的变长后行断言 `(?<=[\s　]{0,4})` 改写为捕获组；
+把字节偏移换成字符偏移以对接本文档模型；把多套规则切换/合并扩展为本项目的设置项。
+核心正则原文、判定条件与执行顺序保持与上游一致。
+
+**许可说明**：legado 以 [GPL-3.0](https://github.com/LegadoTeam/legado/blob/master/LICENSE) 发布。
+上述移植代码遵循上游 GPL-3.0 许可；本仓库的 MIT 许可仅覆盖自己编写的代码与文档，不覆盖这部分引用。
+源码文件头部也保留了对应的来源与许可标注。详见 [NOTICE.md](NOTICE.md)。
+
 ## 许可与声明
 
 - 本仓库**自己写的代码与文档**：[MIT](LICENSE)。

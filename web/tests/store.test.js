@@ -106,3 +106,22 @@ test('serializeIni 能写回可再解析的内容', () => {
   const back = StoreApi.parseIni(text);
   assert.deepStrictEqual(back, { File: { A: '1', B: 'x y' }, S: { C: '3' } });
 });
+
+test('旧配置迁移：segmentEnabled/typoReSegment 拆成两个独立开关', () => {
+  const backend = mem();
+  backend.setItem(StoreApi.PREFIX + 'settings', JSON.stringify({ segmentEnabled: true, typoReSegment: true }));
+  const s = StoreApi.createStore(backend).settings();
+  assert.strictEqual(s.titleDetectEnabled, true);
+  assert.strictEqual(s.smartSegmentEnabled, true);
+  assert.strictEqual(s.typographyEnabled, false);
+});
+
+test('新默认值：标题识别、智能分段、智能排版规则各自独立且默认关闭', () => {
+  const s = StoreApi.createStore(mem()).settings();
+  assert.strictEqual(s.titleDetectEnabled, false);
+  assert.strictEqual(s.smartSegmentEnabled, false);
+  assert.strictEqual(s.typoRulesEnabled, false);
+  assert.strictEqual(s.typoIndent, 2);
+  assert.equal('typoChapterPrefixes' in s, false);
+  assert.equal('typoMergeHanEnding' in s, false);
+});

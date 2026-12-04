@@ -5,6 +5,11 @@
  *   - app/src/main/assets/defaultData/txtTocRule.json  的 25 条默认规则
  *   - app/src/main/java/io/legado/app/model/localBook/TextFile.kt
  *       的 getTocRule() 自动择优算法 + analyze() 分段模型
+ *   - app/src/main/java/io/legado/app/help/book/ContentProcessor.kt
+ *       的 sameTitleLineMatcher「移除重复标题」规则
+ *
+ * 来源：https://github.com/LegadoTeam/legado
+ * 许可：本文件的移植部分遵循上游 GPL-3.0（详见仓库根目录 NOTICE.md）
  *
  * 与 legado 的差异（JS 适配）：
  *   - JS 不支持变长后行断言 (?<=...{0,4})，相关规则改写为捕获组方案；
@@ -47,7 +52,12 @@
     { id: -22, name: '书名+序号',           enable: true,  pattern: '^[一-龥]{1,20}[ 　\\t]{0,4}[\\d〇零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟]{1,8}[ 　\\t]{0,4}$' },
     { id: -23, name: '等号包围标题',        enable: false, pattern: '(?:\\={3,6})(.{1,40}?)(?=\\=)', group: 1 },
     { id: -24, name: '分节阅读',            enable: true,  pattern: '^[ 　\\t]{0,4}((?:.{0,15}分[页节章段]阅读[-_ ]|第\\s{0,4}[\\d零一二两三四五六七八九十百千万]{1,6}\\s{0,4}[页节]).{0,30})$', group: 1 },
-    { id: -25, name: '通用规则(激进)',      enable: false, pattern: '^.{0,6}(?:[引楔]子|正文(?!完|结)|[引序前]言|[序终]章|扉页|[上中下][部篇卷]|卷首语|后记|尾声|番外|={2,4}|第\\s{0,4}[\\d〇零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟]+?\\s{0,4}(?:章|节(?!课)|卷|页[、 　]|集(?![合和])|部(?![分是门落])|篇(?!张))).{0,40}$|^.{0,6}[\\d〇零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟a-z]{1,8}[、. 　].{0,20}$' }
+    { id: -25, name: '通用规则(激进)',      enable: false, pattern: '^.{0,6}(?:[引楔]子|正文(?!完|结)|[引序前]言|[序终]章|扉页|[上中下][部篇卷]|卷首语|后记|尾声|番外|={2,4}|第\\s{0,4}[\\d〇零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟]+?\\s{0,4}(?:章|节(?!课)|卷|页[、 　]|集(?![合和])|部(?![分是门落])|篇(?!张))).{0,40}$|^.{0,6}[\\d〇零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟a-z]{1,8}[、. 　].{0,20}$' },
+    // 来自 legado ContentProcessor.kt 的 sameTitleLineMatcher：不是标题匹配规则，
+    // 而是「章节正文开头重复出现书名/章节标题时删掉那一行」的处理规则。
+    { id: -26, name: '移除重复标题（legado）', kind: 'removeDuplicateTitle', enable: true,
+      pattern: '^(?:\\s|\\p{P}|书名)*标题[\\t\\x0B\\f\\p{Zs}]*(?:(?:\\r\\n|\\r|\\n)\\s*|$)',
+      note: '对应 legado: ^(\\s|\\p{P}|$namePattern)*$titlePattern[\\t\\x0B\\f\\p{Zs}]*(?:(?:\\r\\n|\\r|\\n)\\s*|$)' }
   ];
 
   var DEFAULT_RULESETS = [
@@ -92,6 +102,7 @@
     var sample = String(text || '').slice(0, 512 * 1024);
     for (var i = 0; i < rules.length; i++) {
       var rule = rules[i];
+      if (rule.kind && rule.kind !== 'title') continue;   // 处理规则不参与标题择优
       var re = compile(rule);
       if (!re) continue;
       var start = 0, csNum = 0, numE = 0, lastTitle = null;
@@ -142,7 +153,7 @@
     var seen = {};
     function add(r) {
       if (!r || !r.pattern) return;
-      var key = String(r.pattern) + '|' + (r.flags || 'gm');
+      var key = (r.kind || 'title') + '|' + String(r.pattern) + '|' + (r.flags || 'gm');
       if (seen[key]) return;
       seen[key] = 1;
       out.push(clone(r));
@@ -171,23 +182,114 @@
    * @param {object} cfg 见 resolveRules；另有 manualRule（直接指定一条规则，跳过择优）
    * @returns {{segments:Array, rule:object, ruleName:string, counts:object}}
    */
+  function escapeRegex(s) { return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  /**
+   * legado sameTitleLineMatcher 的 JS 版：
+   *   ^(\s|\p{P}|$namePattern)*$titlePattern[\t\x0B\f\p{Zs}]*(?:(?:\r\n|\r|\n)\s*|$)
+   * 在每个标题之后检查正文开头是否重复了书名/标题行，命中则删除该行。
+   */
+  function sameTitleRegExp(title, bookName) {
+    var t = escapeRegex(title).replace(/[ \u3000]+/g, '\\s*');
+    var name = bookName ? '(?:' + escapeRegex(bookName).replace(/[ \u3000]+/g, '\\s*') + '|)' : '';
+    try {
+      // 与 legado 一致：^ 锚定「下一行行首」，前缀只吃该行的空白/标点/书名。
+      // m 让 ^ 匹配行首，y 保证只测试 lastIndex 处这一行。
+      return new RegExp('^(?:[ \\t\\u3000\\p{P}]|' + name + ')*' + t +
+        '[\\t\\x0B\\f\\p{Zs}]*(?:(?:\\r\\n|\\r|\\n)\\s*|$)', 'muy');
+    } catch (e) { return null; }
+  }
+
+  /** 返回剔除重复标题后的文本与同步偏移后的命中列表。 */
+  function removeDuplicateTitles(text, hits, cfg) {
+    var edits = [];
+    for (var i = 0; i < hits.length; i++) {
+      var h = hits[i];
+      if (!h.title || h.end > text.length) continue;
+      var re = sameTitleRegExp(h.title, cfg && cfg.bookName);
+      if (!re) continue;
+      var nl = text.indexOf('\n', h.end);
+      if (nl < 0) continue;
+      var start = nl + 1;                 // 只检查标题之后的下一行
+      re.lastIndex = start;
+      var m = re.exec(text);
+      if (!m || m.index !== start || re.lastIndex <= m.index) continue;
+      // 不能吞掉「另一个不同的标题」；同名标题本身就是重复项，允许删除
+      var swallows = false;
+      for (var j = 0; j < hits.length; j++) {
+        var x = hits[j];
+        if (x !== h && x.title !== h.title && x.start >= m.index && x.start < re.lastIndex) { swallows = true; break; }
+      }
+      if (swallows) continue;
+      edits.push({ start: m.index, end: re.lastIndex });
+    }
+    if (!edits.length) return { text: text, hits: hits, removed: 0 };
+
+    edits.sort(function (a, b) { return a.start - b.start; });
+    var merged = [];
+    edits.forEach(function (e) {
+      var last = merged[merged.length - 1];
+      if (last && e.start < last.end) last.end = Math.max(last.end, e.end);
+      else merged.push({ start: e.start, end: e.end });
+    });
+    edits = merged;
+
+    function shift(pos) {
+      var d = 0;
+      for (var i = 0; i < edits.length; i++) {
+        if (edits[i].end <= pos) d += edits[i].end - edits[i].start;
+        else break;
+      }
+      return d;
+    }
+    function isDuplicateHit(h) {
+      for (var i = 0; i < edits.length; i++) {
+        if (h.start >= edits[i].start && h.start < edits[i].end) return true;
+      }
+      return false;
+    }
+    var adjusted = hits.filter(function (h) { return !isDuplicateHit(h); }).map(function (h) {
+      var o = {
+        title: h.title, start: h.start - shift(h.start), end: h.end - shift(h.end),
+        level: h.level, isPreamble: h.isPreamble
+      };
+      if (h.titleEnd != null) o.titleEnd = h.titleEnd - shift(h.titleEnd);
+      return o;
+    });
+    var out = text;
+    for (var k = edits.length - 1; k >= 0; k--) {
+      out = out.slice(0, edits[k].start) + out.slice(edits[k].end);
+    }
+    return { text: out, hits: adjusted, removed: edits.length };
+  }
+
   function split(text, cfg) {
     var c = cfg || {};
     var rules = resolveRules(c);
+    var titleRules = rules.filter(function (r) { return !r.kind || r.kind === 'title'; });
     var s = String(text == null ? '' : text);
     var result;
     if (c.manualRule && c.manualRule.pattern) {
       result = { rule: c.manualRule, count: 0, hits: collect(s, c.manualRule) };
     } else if (c.mode === 'auto' || !c.mode) {
-      result = detectRule(s, rules);
-      if (!result.rule && rules.length) result = { rule: rules[0], count: 0, hits: collect(s, rules[0]) };
+      result = detectRule(s, titleRules);
+      if (!result.rule && titleRules.length) result = { rule: titleRules[0], count: 0, hits: collect(s, titleRules[0]) };
     } else {
       var all = [];
-      rules.forEach(function (r) { collect(s, r).forEach(function (h) { all.push(h); }); });
+      titleRules.forEach(function (r) { collect(s, r).forEach(function (h) { all.push(h); }); });
       all.sort(function (a, b) { return a.start - b.start || b.end - a.end; });
       result = { rule: null, count: all.length, hits: dedupeHits(all) };
     }
     var hits = result.hits || [];
+    // legado「移除重复标题」：章节正文开头若重复书名/标题行则删除
+    var dupRule = rules.filter(function (r) { return r.kind === 'removeDuplicateTitle' && r.enable !== false; })[0];
+    var dupInfo = { removed: 0 };
+    if (dupRule && hits.length) {
+      var d = removeDuplicateTitles(s, hits, c);
+      hits = d.hits;
+      s = d.text;
+      dupInfo.removed = d.removed;
+    }
     var segments = [];
     var cursor = 0;
     for (var i = 0; i < hits.length; i++) {
@@ -208,14 +310,17 @@
       seg.next = i + 1 < segments.length ? segments[i + 1].start : s.length;
     });
     return {
+      text: s,
       segments: segments,
       rule: result.rule,
       ruleName: result.rule ? (result.rule.name || result.rule.pattern) : '多规则合并',
+      removedDuplicateTitles: dupInfo.removed,
       counts: { titles: segments.filter(function (x) { return !x.isPreamble; }).length, segments: segments.length, candidates: result.count }
     };
   }
 
   function collect(text, rule) {
+    if (rule && rule.kind && rule.kind !== 'title') return [];
     var re = compile(rule), out = [], m, guard = 0;
     if (!re) return out;
     while ((m = re.exec(text)) !== null) {
@@ -257,6 +362,8 @@
     resolveRules: resolveRules,
     split: split,
     collect: collect,
-    toc: toc
+    toc: toc,
+    removeDuplicateTitles: removeDuplicateTitles,
+    sameTitleRegExp: sameTitleRegExp
   };
 });

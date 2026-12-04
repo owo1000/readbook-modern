@@ -31,6 +31,14 @@
         done(d.ok ? { ok: true, path: d.path || '' } : { ok: false, error: d.error || '保存失败' });
         return;
       }
+      if (d.kind === 'readConfigIni') {
+        done(d.ok ? { ok: true, data: d.data || '' } : { ok: false, data: '' });
+        return;
+      }
+      if (d.kind === 'writeConfigIni') {
+        done({ ok: !!d.ok });
+        return;
+      }
       done(d.ok ? {
         face: d.face || '',
         sizePx: Number(d.sizePx) || 0,
@@ -99,5 +107,23 @@
     }, 120000, function (r) { return r || { ok: false, error: '宿主无响应' }; });
   }
 
-  return { isNative: isNative, chooseFont: chooseFont, saveFile: saveFile };
+  /** 读取 %LOCALAPPDATA%\ReadBookModern\<name>（原生版配置持久化）。 */
+  function readConfigIni(name) {
+    return request({
+      __rbNative: 1, kind: 'readConfigIni', name: String(name || 'theme.ini')
+    }, 10000, function (r) { return r && r.ok ? r.data : null; });
+  }
+
+  /** 写入同名配置文件；浏览器版返回 null，由调用方回退到 localStorage。 */
+  function writeConfigIni(name, text) {
+    return request({
+      __rbNative: 1, kind: 'writeConfigIni', name: String(name || 'theme.ini'),
+      data: utf8ToBase64(text)
+    }, 10000, function (r) { return !!(r && r.ok); });
+  }
+
+  return {
+    isNative: isNative, chooseFont: chooseFont, saveFile: saveFile,
+    readConfigIni: readConfigIni, writeConfigIni: writeConfigIni
+  };
 });

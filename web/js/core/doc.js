@@ -7,11 +7,11 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./encoding.js'), require('./typography.js'), require('./chapters.js'));
+    module.exports = factory(require('./encoding.js'), require('./typography.js'), require('./resegment.js'), require('./chapters.js'));
   } else {
-    root.RBDoc = factory(root.RBEncoding, root.RBTypography, root.RBChapters);
+    root.RBDoc = factory(root.RBEncoding, root.RBTypography, root.RBResegment, root.RBChapters);
   }
-})(typeof self !== 'undefined' ? self : this, function (Enc, Typography, Chapters) {
+})(typeof self !== 'undefined' ? self : this, function (Enc, Typography, Resegment, Chapters) {
   'use strict';
 
   var SENTENCE_END = /[。！？…；：，、）》」』”’!?;:,.)\]}>~\-—]$/;
@@ -108,8 +108,8 @@
 
   /**
    * 构造文档。
-   * @param {{bytes?:Uint8Array, text?:string, encoding?:string, smartJoin?:boolean,
-   *          tolerance?:number, typography?:object}} input
+   * @param {{bytes?:Uint8Array, text?:string, encoding?:string, smartSegment?:object,
+   *          typography?:object, titleDetect?:object, edits?:Array}} input
    */
   function create(input) {
     var encInfo = null;
@@ -121,6 +121,8 @@
     }
     var normalized = normalize(text, input);
     var sourceText = normalized;          // 矫正前的文本，设置变更时用它重做
+
+    // 1. legado 排版矫正：段首空格 / 删页码 / 自定义正则 / 智能排版规则
     var typoInfo = null;
     if (input.typography && input.typography.enabled && Typography) {
       typoInfo = Typography.apply(normalized, input.typography);
@@ -128,16 +130,56 @@
     }
     if (input.edits && input.edits.length) normalized = applyEdits(normalized, input.edits);
 
-    // 智能分段：标题识别 + 章节切分（基于最终正文的字符偏移，与行索引无关）
-    var segmentation = null;
-    if (input.segmentation && input.segmentation.enabled && Chapters && normalized) {
+    // 2. 先识别标题（独立开关），拿到标题的字符区间；同时执行 legado「移除重复标题」
+    var titleSpans = [];
+    if (input.titleDetect && input.titleDetect.enabled && Chapters && normalized) {
       try {
-        segmentation = Chapters.split(normalized, input.segmentation);
+        var probe = Chapters.split(normalized, input.titleDetect);
+        if (probe.text && probe.text !== normalized) normalized = probe.text;
+        titleSpans = probe.segments.filter(function (s) { return !s.isPreamble; })
+          .map(function (s) { return { start: s.start, end: s.end }; });
+      } catch (e) { titleSpans = []; }
+    }
+
+    // 3. 智能分段（独立开关）：只对非标题区间重分段，避免把「第X章」切碎
+    var segInfo = null;
+    if (input.smartSegment && input.smartSegment.enabled && Resegment && normalized) {
+      try {
+        var out = '', cursor = 0;
+        var mergedInfo = { hardJoined: 0, resegmented: 0, dropped: 0 };
+        function addSegment(text) {
+          if (!text) return;
+          var r = Resegment.smartSegment(text, input.smartSegment);
+          out += r.text;
+          ['hardJoined', 'resegmented', 'dropped'].forEach(function (k) {
+            mergedInfo[k] += (r.info && r.info[k]) || 0;
+          });
+        }
+        titleSpans.forEach(function (span) {
+          var gap = normalized.slice(cursor, span.start);
+          var needBreak = /\n$/.test(gap);
+          addSegment(gap);
+          if (needBreak && out && !/\n$/.test(out)) out += '\n';
+          out += normalized.slice(span.start, span.end);   // 标题行原样保留
+          cursor = span.end;
+          if (cursor < normalized.length) out += '\n';     // 标题与正文之间保留分段
+        });
+        addSegment(normalized.slice(cursor));
+        normalized = out;
+        segInfo = mergedInfo;
+      } catch (e) { segInfo = null; }
+    }
+
+    // 4. 基于最终正文重新生成目录偏移，保证与渲染文本一致
+    var segmentation = null;
+    if (input.titleDetect && input.titleDetect.enabled && Chapters && normalized) {
+      try {
+        segmentation = Chapters.split(normalized, input.titleDetect);
       } catch (e) { segmentation = null; }
     }
 
     var originalLines = splitLines(normalized);
-    var lines = input.smartJoin ? smartJoin(originalLines.lines, { tolerance: input.tolerance }) : originalLines.lines;
+    var lines = originalLines.lines;
 
     var model = {
       bytes: input.bytes || null,
@@ -149,7 +191,7 @@
       rawLineCount: originalLines.lines.length,
       totalChars: normalized.length,
       size: input.bytes ? input.bytes.length : sourceText.length,
-      smartJoined: !!input.smartJoin,
+      smartSegmentation: segInfo,
       typography: typoInfo,
       segmentation: segmentation,
       chapters: segmentation ? Chapters.toc(segmentation.segments, normalized.length) : []

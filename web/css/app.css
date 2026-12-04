@@ -524,3 +524,6 @@ kbd {
 .seg-rule { display: grid; grid-template-columns: 24px 100px 1fr 52px 26px; gap: 5px; align-items: center; }
 .seg-rule input { min-width: 0; width: 100%; font: 12px/1.4 ui-monospace, Consolas, monospace; }
 .seg-rule .seg-name { font-family: inherit; }
+
+/* 智能排版规则：查找 / 替换 / 标志 */
+.typo-rule { grid-template-columns: 24px 1fr 1fr 44px 26px; }

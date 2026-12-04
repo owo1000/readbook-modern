@@ -138,22 +138,24 @@
   /** 统一的 Doc.create 参数：排版矫正规则 + 用户手动修正会随每次重建一起应用。 */
   function docOptions(extra) {
     var o = {
-      smartJoin: S.settings.smartJoin,
-      tolerance: S.settings.tolerance,
+      smartSegment: {
+        enabled: !!S.settings.smartSegmentEnabled,
+        tolerance: S.settings.tolerance,
+        mergeHardWrapped: true,
+        dropNumericEnding: !!S.settings.typoDropNumericEnding
+      },
       typography: {
         enabled: !!S.settings.typographyEnabled,
         typoIndent: S.settings.typoIndent,
-        typoMergeHanEnding: S.settings.typoMergeHanEnding,
-        typoChapterPrefixes: S.settings.typoChapterPrefixes,
         typoDropNumericEnding: S.settings.typoDropNumericEnding,
         typoRegex: S.settings.typoRegex,
         typoRegexReplace: S.settings.typoRegexReplace,
         typoRegexFlags: S.settings.typoRegexFlags,
-        typoReSegment: S.settings.typoReSegment,
+        typoRulesEnabled: !!S.settings.typoRulesEnabled,
         typoRules: S.settings.typoRules || []
       },
-      segmentation: {
-        enabled: !!S.settings.segmentEnabled,
+      titleDetect: {
+        enabled: !!S.settings.titleDetectEnabled,
         mode: S.settings.segmentMode || 'auto',
         sets: (S.settings.segmentRuleSets && S.settings.segmentRuleSets.length) ? S.settings.segmentRuleSets : Chapters.DEFAULT_RULESETS,
         activeSet: S.settings.segmentActiveSet || 'legado-default'
@@ -219,7 +221,7 @@
 
   function updateTocButton() {
     var list = S.doc && S.doc.chapters ? S.doc.chapters : [];
-    var show = !!S.settings.segmentEnabled && list.length > 0;
+    var show = !!S.settings.titleDetectEnabled && list.length > 0;
     el.btnToc.hidden = !show;
   }
 
@@ -670,8 +672,7 @@
       '  </div>' +
       '  <div>' +
       '    <h3>文本处理</h3>' +
-      '    <label class="row"><span>智能去硬回车</span><input id="setSmart" type="checkbox"' + (s.smartJoin ? ' checked' : '') + '></label>' +
-      '    <label class="row"><span>识别误差</span><input id="setTol" type="number" min="0" max="20" value="' + s.tolerance + '"></label>' +
+      '    <p class="hint">原「智能去硬回车」已并入下方 legado 智能分段，不再单独开关。</p>' +
       '    <h3>阅读时间</h3>' +
       '    <label class="row"><span>休息提醒(分)</span><input id="setRest" type="number" min="1" max="240" value="' + s.restReminderMin + '"></label>' +
       '    <label class="row"><span>显示状态栏</span><input id="setStatus" type="checkbox"' + (s.showStatus ? ' checked' : '') + '></label>' +
@@ -700,22 +701,31 @@
       '  <button class="btn" id="btnSystemFont" type="button">系统字体…</button>' +
       '  <button class="btn" id="btnResetFont" type="button">跟随方案</button>' +
       '</div>' +
-      '<h3>排版矫正</h3>' +
-      '<p class="hint">对网络小说常见的硬换行 / 缺失段落符做一次性修正，顶栏「矫正排版」可一键总开关；下列规则仅在开启时生效，且按编号顺序执行。矫正前的文本始终保留，改设置可无损重做。</p>' +
-      '<label class="row"><span>总开关</span><input id="setTypoOn" type="checkbox"' + (s.typographyEnabled ? ' checked' : '') + '></label>' +
-      '<p class="hint">① 段首空格 / 缩进：删除段落首尾空白，再统一补 0 / 1 / 2 个全角空格；章节标题不缩进。② 汉字结尾合并：普通段落以汉字结尾（而非句号等标点）时并入下一段。③ 章节标题保留：「第X章 / 第X回 / Chapter N」与自定义前缀开头的行保留段落符，不参与合并。④ 数字页码删除：删除整段为数字或段尾独立数字的页码 / 页眉页脚行。⑤ 自定义正则最先执行，非法正则只提示、不中断加载。</p>' +
+      '<h3>legado排版矫正</h3>' +
+      '<p class="hint">原「排版矫正」与 legado 智能分段已合并到此。处理顺序：智能分段 → 段首空格 → 删页码 → 自定义正则 → 智能排版规则 → 智能标题识别。矫正前的文本始终保留，改设置可无损重做；顶栏「矫正排版」是排版矫正总开关。原「章节前缀」已取消，原「智能去硬回车」规则已并入智能分段。</p>' +
+      '<label class="row"><span>排版矫正总开关</span><input id="setTypoOn" type="checkbox"' + (s.typographyEnabled ? ' checked' : '') + '></label>' +
+      '<p class="hint">① 段首空格：删除段落首尾空白，统一补 0 / 1 / 2 个全角空格；标题与空行不缩进。② 数字页码删除：删除整段为数字的页码 / 页眉页脚行。③ 自定义正则：按顺序做一次全局替换，非法正则只跳过、不中断加载。</p>' +
       '<label class="row"><span>段首空格</span><select id="setTypoIndent">' +
       '<option value="0">不改动</option><option value="1">1 个全角空格</option><option value="2">2 个全角空格</option></select></label>' +
-      '<label class="row"><span>汉字结尾合并</span><input id="setTypoMerge" type="checkbox"' + (s.typoMergeHanEnding ? ' checked' : '') + '></label>' +
-      '<label class="row"><span>章节前缀</span><input id="setTypoPrefix" type="text" placeholder="如：第,卷,篇" value="' + escapeHtml(s.typoChapterPrefixes || '') + '"></label>' +
       '<label class="row"><span>删数字页码段</span><input id="setTypoDrop" type="checkbox"' + (s.typoDropNumericEnding ? ' checked' : '') + '></label>' +
-      '<label class="row"><span>正则查找</span><input id="setTypoRe" type="text" placeholder="最先执行的自定义替换" value="' + escapeHtml(s.typoRegex || '') + '"></label>' +
+      '<label class="row"><span>正则查找</span><input id="setTypoRe" type="text" placeholder="自定义替换（最先执行）" value="' + escapeHtml(s.typoRegex || '') + '"></label>' +
       '<label class="row"><span>替换为</span><input id="setTypoReTo" type="text" value="' + escapeHtml(s.typoRegexReplace || '') + '"></label>' +
       '<label class="row"><span>标志</span><input id="setTypoFlags" type="text" value="' + escapeHtml(s.typoRegexFlags || 'g') + '"></label>' +
-      '<label class="row"><span>智能重分段（legado）</span><input id="setTypoReSegment" type="checkbox"' + (s.typoReSegment ? ' checked' : '') + '></label>' +
-      '<h3>智能分段（标题识别 / 章节目录）</h3>' +
-      '<p class="hint">从 legado 移植的 25 条标题正则规则。"自动择优"会逐条试匹配并挑最合适的一条；"单套"只取当前规则集；"合并"把启用的规则集汇总。支持自定义正则与多套规则切换。</p>' +
-      '<label class="row"><span>启用智能分段</span><input id="setSegOn" type="checkbox"' + (s.segmentEnabled ? ' checked' : '') + '></label>' +
+      '<h4>智能排版规则</h4>' +
+      '<p class="hint">独立于排版矫正总开关的有序替换规则集（移植 legado 替换规则）。从上到下依次执行，可单独开启 / 关闭。</p>' +
+      '<label class="row"><span>启用智能排版规则</span><input id="setTypoRulesOn" type="checkbox"' + (s.typoRulesEnabled ? ' checked' : '') + '></label>' +
+      '<div class="seg-rules">' +
+      '<div class="seg-rules-head"><strong>替换规则（按顺序）</strong>' +
+      '<button class="btn small" id="btnTypoAddRule" type="button">+ 添加规则</button></div>' +
+      '<div id="typoRuleList" class="seg-rule-list"></div>' +
+      '</div>' +
+      '<h4>智能分段</h4>' +
+      '<p class="hint">legado ContentHelp.reSegment：按引号状态、句末标点与「问说喊唱叫骂道着答」重新切段；原「智能去硬回车」（按行宽中位数合并硬换行）规则已合并进来。它与标题识别互不影响，可只开其一。</p>' +
+      '<label class="row"><span>启用智能分段</span><input id="setSmartSegOn" type="checkbox"' + (s.smartSegmentEnabled ? ' checked' : '') + '></label>' +
+      '<label class="row"><span>硬换行识别误差</span><input id="setTol" type="number" min="0" max="20" value="' + s.tolerance + '"></label>' +
+      '<h4>智能标题识别</h4>' +
+      '<p class="hint">从 legado 移植的 25 条标题正则与「移除重复标题」处理规则。"自动择优"逐条试匹配挑最合适的一条；"单套"只取当前规则集；"合并"汇总所有启用套。支持自定义正则、多套切换/合并，识别结果生成顶栏「目录」。</p>' +
+      '<label class="row"><span>启用智能标题识别</span><input id="setSegOn" type="checkbox"' + (s.titleDetectEnabled ? ' checked' : '') + '></label>' +
       '<label class="row"><span>规则模式</span><select id="setSegMode">' +
       '<option value="auto">自动择优（推荐）</option><option value="set">单套切换</option><option value="merge">合并所有启用套</option></select></label>' +
       '<label class="row"><span>当前规则集</span><select id="setSegActive"></select></label>' +
@@ -734,12 +744,22 @@
           '</div>';
       }).join('') +
       '</div>' +
+      '<div id="customThemeBox" style="display:none">' +
+      '<h4>自定义阅读颜色方案</h4>' +
+      '<p class="hint">选中「自定义」卡片后可在此调整颜色与字体，设置以 ini 文件保存（下方可导出 / 导入）。</p>' +
+      '<label class="row"><span>文字色</span><input id="setCustomText" type="color" value="#2b2b2b"></label>' +
+      '<label class="row"><span>背景色</span><input id="setCustomBg" type="color" value="#f6f1e7"></label>' +
+      '<label class="row"><span>水线色</span><input id="setCustomRule" type="color" value="#d9d0bd"></label>' +
+      '<label class="row"><span>字体名</span><input id="setCustomFont" type="text" placeholder="宋体"></label>' +
+      '</div>' +
       '<h3>与原版配置互通</h3>' +
-      '<p class="hint">可从旧 ReadBook 目录导入 <code>ReadBook.ini</code>（外观方案 + 阅读参数）与 <code>Favorites.ini</code>（历史文件 + 阅读位置）。</p>' +
-      '<div style="display:flex;gap:8px;margin-top:8px">' +
+      '<p class="hint">可从旧 ReadBook 目录导入 <code>ReadBook.ini</code>（外观方案 + 阅读参数）与 <code>Favorites.ini</code>（历史文件 + 阅读位置）。自定义配色以 <code>[CustomTheme]</code> 段的 ini 文件保留。</p>' +
+      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' +
       '  <button class="btn" id="btnImportRbIni">导入 ReadBook.ini</button>' +
       '  <button class="btn" id="btnImportFav">导入 Favorites.ini</button>' +
       '  <button class="btn" id="btnExportTheme">导出当前方案（Project 串）</button>' +
+      '  <button class="btn" id="btnExportThemeIni">导出自定义方案 ini</button>' +
+      '  <button class="btn" id="btnImportThemeIni">导入自定义方案 ini</button>' +
       '</div>';
 
     openModal('设置', html, '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnSaveSettings">保存</button>', function (body, foot) {
@@ -785,6 +805,31 @@
         set.rules = set.rules || [];
         set.rules.push({ id: Date.now(), name: '自定义规则', pattern: '^第\\d+章', flags: 'gm', group: 0, enable: true });
         renderRules();
+      });
+
+      /* ---------- 智能排版规则（有序替换）编辑 ---------- */
+      var draftTypoRules = JSON.parse(JSON.stringify(s.typoRules || []));
+      function renderTypoRules() {
+        var box = body.querySelector('#typoRuleList');
+        box.innerHTML = draftTypoRules.length ? draftTypoRules.map(function (r, i) {
+          return '<div class="seg-rule typo-rule" data-i="' + i + '">' +
+            '<input class="seg-chk" type="checkbox" title="启用"' + (r.enabled !== false ? ' checked' : '') + '>' +
+            '<input class="typo-pattern" type="text" placeholder="正则查找" value="' + escapeHtml(r.pattern || '') + '">' +
+            '<input class="typo-repl" type="text" placeholder="替换为" value="' + escapeHtml(r.replacement || '') + '">' +
+            '<input class="typo-flags" type="text" title="标志" value="' + escapeHtml(r.flags || 'g') + '">' +
+            '<button class="icon typo-del" title="删除">×</button></div>';
+        }).join('') : '<p class="hint muted">还没有替换规则，点「+ 添加规则」新建。</p>';
+        box.querySelectorAll('.typo-del').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            draftTypoRules.splice(Number(btn.parentNode.getAttribute('data-i')), 1);
+            renderTypoRules();
+          });
+        });
+      }
+      renderTypoRules();
+      body.querySelector('#btnTypoAddRule').addEventListener('click', function () {
+        draftTypoRules.push({ pattern: '^　+', replacement: '', flags: 'gm', enabled: true });
+        renderTypoRules();
       });
 
       /* 设置面板内嵌字体选择器：列表 + 实时预览 + 原生系统字体对话框 */
@@ -840,13 +885,80 @@
       fillFontList('');
       updateFontPreview();
 
+      /* ---------- 自定义阅读颜色方案（ini） ---------- */
+      var customTheme = Theme.customFromIni(s.customThemeIni);
+      var customBox = body.querySelector('#customThemeBox');
+      function fillCustom() {
+        body.querySelector('#setCustomText').value = customTheme.text;
+        body.querySelector('#setCustomBg').value = customTheme.background;
+        body.querySelector('#setCustomRule').value = customTheme.rule;
+        body.querySelector('#setCustomFont').value = customTheme.font || '';
+      }
+      function syncCustomBox() {
+        var on = currentTheme() && currentTheme().id === 'custom';
+        customBox.style.display = on ? '' : 'none';
+      }
+      fillCustom();
+      syncCustomBox();
+      function updateCustomFromInputs() {
+        customTheme = Theme.makeCustom({
+          text: body.querySelector('#setCustomText').value,
+          background: body.querySelector('#setCustomBg').value,
+          rule: body.querySelector('#setCustomRule').value,
+          font: body.querySelector('#setCustomFont').value.trim(),
+          sizes: customTheme.levels.map(function (l) { return l.size; })
+        });
+        var card = body.querySelector('[data-theme="' + (S.themes.length - 1) + '"]');
+        if (card) {
+          card.querySelector('.swatch').style.background = customTheme.background;
+          card.querySelector('.swatch').style.color = customTheme.text;
+        }
+        applyTheme();
+      }
+      ['#setCustomText', '#setCustomBg', '#setCustomRule', '#setCustomFont'].forEach(function (sel) {
+        body.querySelector(sel).addEventListener('change', updateCustomFromInputs);
+        body.querySelector(sel).addEventListener('input', updateCustomFromInputs);
+      });
       body.querySelectorAll('[data-theme]').forEach(function (card) {
         card.addEventListener('click', function () {
           S.themeIndex = Number(card.dataset.theme);
           applyTheme();
           body.querySelectorAll('[data-theme]').forEach(function (c) { c.classList.remove('active'); });
           card.classList.add('active');
+          syncCustomBox();
         });
+      });
+      body.querySelector('#btnExportThemeIni').addEventListener('click', function () {
+        var ini = Theme.customToIni(Theme.customFromIni(s.customThemeIni));
+        if (Native && Native.isNative()) {
+          Native.saveFile({ name: 'theme.ini', encoding: 'utf-8', text: ini }).then(function (r) {
+            toast(r && r.ok ? '已导出 theme.ini' : (r && r.error || '导出取消'));
+          });
+        } else {
+          downloadBytes(new TextEncoder().encode(ini), 'theme.ini');
+          toast('已导出 theme.ini');
+        }
+      });
+      body.querySelector('#btnImportThemeIni').addEventListener('click', function () {
+        el.importInput.onchange = function () {
+          var f = el.importInput.files && el.importInput.files[0];
+          if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            var text = new TextDecoder('utf-8').decode(new Uint8Array(r.result));
+            if (!/\[CustomTheme\]/i.test(text)) { toast('不是自定义方案 ini'); return; }
+            customTheme = Theme.customFromIni(text);
+            s.customThemeIni = Theme.customToIni(customTheme);
+            buildThemes([customTheme]);
+            fillCustom();
+            S.themeIndex = S.themes.length - 1;
+            applyTheme();
+            toast('已导入自定义方案');
+          };
+          r.readAsArrayBuffer(f);
+          el.importInput.value = '';
+        };
+        el.importInput.click();
       });
       body.querySelector('#btnImportRbIni').addEventListener('click', function () {
         importDialog('readbook');
@@ -871,7 +983,6 @@
         s.fontSizePx = !fsRaw ? 0 : Math.max(8, Math.min(72, fsRaw));
         s.fontBold = g('setFontBold').checked;
         s.fontItalic = g('setFontItalic').checked;
-        s.smartJoin = g('setSmart').checked;
         s.tolerance = Math.max(0, Math.min(20, parseInt(g('setTol').value, 10) || 0));
         s.restReminderMin = Math.max(1, parseInt(g('setRest').value, 10) || 45);
         s.showStatus = g('setStatus').checked;
@@ -880,14 +991,22 @@
         el.selEncoding.value = S.encoding;
         s.typographyEnabled = g('setTypoOn').checked;
         s.typoIndent = Math.max(0, Math.min(2, parseInt(g('setTypoIndent').value, 10) || 0));
-        s.typoMergeHanEnding = g('setTypoMerge').checked;
-        s.typoChapterPrefixes = g('setTypoPrefix').value.trim();
         s.typoDropNumericEnding = g('setTypoDrop').checked;
         s.typoRegex = g('setTypoRe').value;
         s.typoRegexReplace = g('setTypoReTo').value;
         s.typoRegexFlags = g('setTypoFlags').value.trim() || 'g';
-        s.typoReSegment = g('setTypoReSegment').checked;
-        s.segmentEnabled = g('setSegOn').checked;
+        s.typoRulesEnabled = g('setTypoRulesOn').checked;
+        body.querySelectorAll('#typoRuleList .typo-rule').forEach(function (row) {
+          var i = Number(row.getAttribute('data-i'));
+          if (!draftTypoRules[i]) return;
+          draftTypoRules[i].enabled = row.querySelector('.seg-chk').checked;
+          draftTypoRules[i].pattern = row.querySelector('.typo-pattern').value;
+          draftTypoRules[i].replacement = row.querySelector('.typo-repl').value;
+          draftTypoRules[i].flags = row.querySelector('.typo-flags').value.trim() || 'g';
+        });
+        s.typoRules = draftTypoRules.filter(function (r) { return !!r.pattern; });
+        s.smartSegmentEnabled = g('setSmartSegOn').checked;
+        s.titleDetectEnabled = g('setSegOn').checked;
         s.segmentMode = g('setSegMode').value;
         s.segmentActiveSet = g('setSegActive').value;
         // 从编辑器收集规则（内置集也允许修改，改动后整体存为用户规则集）
@@ -903,6 +1022,10 @@
           rules[i].group = Math.max(0, parseInt(row.querySelector('.seg-group').value, 10) || 0);
         });
         s.segmentRuleSets = draftSets;
+        s.customThemeIni = Theme.customToIni(customTheme);
+        if (Native && Native.isNative() && Native.writeConfigIni) {
+          Native.writeConfigIni('theme.ini', s.customThemeIni);
+        }
         el.btnTypo.classList.toggle('on', !!s.typographyEnabled);
         store.saveSettings(s);
         el.statusbar.style.display = s.showStatus ? '' : 'none';
@@ -1009,7 +1132,7 @@
   /** 章节目录：来自智能分段的字符偏移，点击直接按比例跳转。 */
   function dialogToc() {
     if (!S.doc || !S.doc.chapters || !S.doc.chapters.length) {
-      toast('当前文档没有章节，请在设置里开启智能分段');
+      toast('当前文档没有章节，请在设置里开启智能标题识别');
       return;
     }
     var list = S.doc.chapters;
@@ -1381,7 +1504,7 @@
     store.saveSettings(S.settings);
     el.btnTypo.classList.toggle('on', S.settings.typographyEnabled);
     rebuildFromSource(S.ratio);
-    toast(S.settings.typographyEnabled ? '排版矫正已开启' : '排版矫正已关闭');
+    toast(S.settings.typographyEnabled ? 'legado排版矫正已开启' : 'legado排版矫正已关闭');
   }
 
   /* ============================================================ 自动隐藏工具栏 */
@@ -1730,7 +1853,7 @@
 
   /* ==================================================================== 启动 */
   function boot() {
-    buildThemes([]);
+    buildThemes([Theme.customFromIni(S.settings.customThemeIni)]);
     el.selEncoding.innerHTML = Enc.list.map(function (e) {
       return '<option value="' + e + '">' + (e === 'auto' ? '自动判断' : Enc.label(e)) + '</option>';
     }).join('');
@@ -1787,6 +1910,21 @@
     }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /** 原生版先从 ini 还原自定义配色，再启动界面；浏览器版直接用 localStorage。 */
+  function bootWithConfig() {
+    if (Native && Native.isNative() && Native.readConfigIni) {
+      Native.readConfigIni('theme.ini').then(function (text) {
+        if (text && /\[CustomTheme\]/i.test(text)) {
+          S.settings.customThemeIni = text;
+          store.saveSettings(S.settings);
+        }
+        boot();
+      }).catch(boot);
+      return;
+    }
+    boot();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootWithConfig);
+  else bootWithConfig();
 })();

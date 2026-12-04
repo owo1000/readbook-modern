@@ -348,6 +348,21 @@ async function main() {
   })()`);
   check('EPUB：浏览器内写出并读回', epub.size > 200 && epub.title === '浏览器测试' && /第一章/.test(epub.chapter || ''), JSON.stringify(epub));
 
+  // 9. 设置面板：独立开关、智能排版规则、自定义配色 ini
+  const ui = await evaluate(`(() => {
+    document.getElementById('btnSettings').click();
+    const b = document.getElementById('modalBody');
+    const need = ['setTypoOn','setTypoIndent','setTypoRulesOn','typoRuleList','setSmartSegOn','setSegOn','customThemeBox','btnExportThemeIni'];
+    const missing = need.filter(id => !b.querySelector('#' + id));
+    const gone = ['setTypoPrefix','setTypoMerge','setTypoReSegment','setSmart'].filter(id => b.querySelector('#' + id));
+    const T = window.RBTheme;
+    const c = T.customFromIni(T.customToIni(T.makeCustom({ text:'#112233', background:'#445566', rule:'#778899' })));
+    const iniOk = c.text === '#112233' && c.background === '#445566' && c.rule === '#778899';
+    document.getElementById('modalRoot').hidden = true;
+    return { missing, gone, iniOk };
+  })()`);
+  check('设置面板：标题识别/智能分段各自独立、章节前缀已移除', ui.missing.length === 0 && ui.gone.length === 0 && ui.iniOk, JSON.stringify(ui));
+
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   try { await cdp(ws, 'Browser.close'); } catch (e) { /* ignore */ }

@@ -12,13 +12,14 @@ const SAMPLE = [
   '　　第三章 归途', LONG, LONG
 ].join('\n');
 
-test('内置规则数量与 legado 一致（25 条 + 兜底）', () => {
-  assert.equal(Chapters.BUILTIN.length, 25);
+test('内置规则数量与 legado 一致（25 条标题 + 1 条移除重复标题）', () => {
+  assert.equal(Chapters.BUILTIN.length, 26);
+  assert.equal(Chapters.BUILTIN.filter(r => !r.kind).length, 25);
   assert.ok(Chapters.DEFAULT_RULESETS[0].rules.length > 0);
 });
 
-test('所有内置规则都能被 JS 正则引擎编译', () => {
-  Chapters.BUILTIN.forEach(r => {
+test('所有内置标题规则都能被 JS 正则引擎编译', () => {
+  Chapters.BUILTIN.filter(r => !r.kind).forEach(r => {
     assert.ok(Chapters.compile(r), `规则 ${r.id} ${r.name} 编译失败: ${r.pattern}`);
   });
 });
@@ -84,4 +85,35 @@ test('toc() 过滤前言并给出阅读比例', () => {
 test('空文本不产生无效段', () => {
   const r = Chapters.split('', {});
   assert.equal(r.segments.length, 0);
+});
+
+test('legado 移除重复标题规则：删除章节正文开头重复的标题行', () => {
+  const text = ['第一章 楔子', '第一章 楔子', '正文从这里开始。', '第二章 启程', '第二章 启程', '第二章正文。'].join('\n');
+  const r = Chapters.split(text, {
+    mode: 'set',
+    sets: [{ id: 'x', name: 'x', rules: [
+      { id: 1, name: '章节', pattern: '^第[0-9一二三四五六七八九十]+章 [^\n。]{1,20}$' },
+      Chapters.BUILTIN.find(x => x.kind === 'removeDuplicateTitle')
+    ] }]
+  });
+  assert.equal(r.removedDuplicateTitles, 2, `实际删除 ${r.removedDuplicateTitles} 行`);
+  assert.ok(!r.text.includes('楔子\n楔子'));
+  assert.ok(!r.text.includes('启程\n启程'));
+  assert.equal(r.text.split('第一章 楔子').length - 1, 1);
+  assert.equal(r.text.split('第二章 启程').length - 1, 1);
+  const titles = r.segments.filter(s => !s.isPreamble).map(s => s.title);
+  assert.ok(titles.some(t => t.includes('第一章')));
+  assert.ok(titles.some(t => t.includes('第二章')));
+});
+
+test('移除重复标题规则可关闭', () => {
+  const text = ['第一章 楔子', '第一章 楔子', '正文。'].join('\n');
+  const rule = Object.assign({}, Chapters.BUILTIN.find(x => x.kind === 'removeDuplicateTitle'), { enable: false });
+  const r = Chapters.split(text, {
+    mode: 'set',
+    sets: [{ id: 'x', name: 'x', rules: [
+      { id: 1, name: '章节', pattern: '^第[0-9一二三四五六七八九十]+章 [^\n。]{1,20}$' }, rule
+    ] }]
+  });
+  assert.equal(r.removedDuplicateTitles, 0);
 });

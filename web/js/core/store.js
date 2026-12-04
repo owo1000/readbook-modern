@@ -38,21 +38,24 @@
     fontItalic: false,
     mouseScroll: false,    // 鼠标上下位置控制滚屏（原版 MouseCon）
     mouseSpeed: 5,         // 鼠标滚屏最高速度档 1~9
-    typographyEnabled: false,   // 排版矫正总开关
-    typoIndent: 2,              // 段首缩进：0/1/2 个全角空格
-    typoMergeHanEnding: true,   // 以汉字结尾的段落删除段落符（合并下一段）
-    typoChapterPrefixes: '第',  // 自定义章节前缀（数字与“第”始终识别）
-    typoDropNumericEnding: false, // 删除纯数字/段尾独立数字段落
+    // ---- legado 排版矫正 ----
+    typographyEnabled: false,   // 排版矫正总开关（段首空格 / 删页码 / 自定义正则）
+    typoIndent: 2,              // 保留：段首缩进 0/1/2 个全角空格
+    typoDropNumericEnding: false, // 删除纯数字页码行
     typoRegex: '',              // 自定义正则：查找
     typoRegexReplace: '',       // 自定义正则：替换
     typoRegexFlags: 'g',        // 自定义正则：标志
-    typoReSegment: false,       // legado 智能重分段（引号/对话/句末标点）
-    // ---- 智能分段（标题识别 + 章节切分）----
-    segmentEnabled: false,      // 总开关：识别标题并形成章节目录
+    typoRulesEnabled: false,    // 智能排版规则（有序替换规则集）单独开关
+    typoRules: [],              // [{pattern,replacement,flags,enabled}]
+    smartSegmentEnabled: false, // 智能分段：legado 重分段 + 硬换行/汉字结尾合并
+    // ---- 智能标题识别（独立于智能分段）----
+    titleDetectEnabled: false,  // 识别标题并形成章节目录
     segmentMode: 'auto',        // auto=自动择优 | set=当前规则集 | merge=多集合并
-    segmentRuleSets: [],        // [{id,name,enabled,rules:[{id,name,pattern,flags,group,enable}]}]
+    segmentRuleSets: [],        // [{id,name,enabled,rules:[{id,name,pattern,flags,group,kind,enable}]}]
     segmentActiveSet: 'legado-default',
-    segmentShowToc: true        // 顶栏显示「目录」按钮
+    segmentShowToc: true,       // 顶栏显示「目录」按钮
+    // ---- 自定义阅读方案（ini 文件保留）----
+    customThemeIni: ''          // [CustomTheme] 段；为空时使用内置默认
   };
 
   function createStore(backend) {
@@ -77,6 +80,9 @@
         var s = get('settings', null) || {};
         var out = {};
         for (var k in DEFAULTS) if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) out[k] = (k in s ? s[k] : DEFAULTS[k]);
+        // 旧配置迁移：原先标题识别/智能分段共用一个开关
+        if (!('titleDetectEnabled' in s) && 'segmentEnabled' in s) out.titleDetectEnabled = !!s.segmentEnabled;
+        if (!('smartSegmentEnabled' in s) && 'typoReSegment' in s) out.smartSegmentEnabled = !!s.typoReSegment;
         return out;
       },
       saveSettings: function (s) { return set('settings', s); },
