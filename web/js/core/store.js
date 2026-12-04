@@ -50,6 +50,7 @@
     smartSegmentEnabled: false, // 智能分段：legado 重分段 + 硬换行/汉字结尾合并
     // ---- 智能标题识别（独立于智能分段）----
     titleDetectEnabled: false,  // 识别标题并形成章节目录
+    centerChapterTitles: false, // 章节标题居中显示（渲染层，不改正文文本）
     segmentMode: 'auto',        // auto=自动择优 | set=当前规则集 | merge=多集合并
     segmentRuleSets: [],        // [{id,name,enabled,rules:[{id,name,pattern,flags,group,kind,enable}]}]
     segmentActiveSet: 'legado-default',

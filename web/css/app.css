@@ -268,6 +268,13 @@ body {
   text-align: justify;
 }
 
+/* 章节标题居中：只改显示，换行与字符仍保留在 textContent 里，
+   保证阅读位置 / 查找偏移与 S.doc.text 严格一致。 */
+.paper .rb-chapter-title {
+  display: block;
+  text-align: center;
+}
+
 .paper mark {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   color: inherit;

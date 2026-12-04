@@ -90,6 +90,8 @@
     var s = String(line || '').replace(/^[\s\u3000]+|[\s\u3000]+$/g, '');
     if (!s) return false;
     if (/^第\s*[0-9零一二三四五六七八九十百千万两]+\s*[章节回部篇卷集折出幕]/.test(s)) return true;
+    // 「1.多萝茜」「2、启程」这类网文数字标题，对应 legado 规则 -8
+    if (/^\d{1,5}\s*[.、)）:：]/.test(s)) return true;
     if (/^(Chapter|CHAPTER|Part|PART|Section|SECTION)\s+[0-9IVXLC]+/i.test(s)) return true;
     return /^[【［《〈（(]/.test(s) && s.length <= 40;
   }
@@ -101,6 +103,25 @@
     if (/^[0-9\-—–.．]+$/.test(s)) return true;
     if (/^第\s*[0-9一二三四五六七八九十]+\s*页$/.test(s)) return true;
     return false;
+  }
+
+  /** 段首空格统一处理；indent 规则与「重分段后补缩进」共用，避免段落标记被吞掉。 */
+  function indentText(text, value, info) {
+    var raw = Number(value) || 0;
+    var n = raw === 0 ? -1 : Math.max(1, Math.min(2, raw));
+    if (n < 0) {
+      return String(text).split('\n').map(function (line) {
+        return line.replace(/^[\s\u3000]+/, '');
+      }).join('\n');
+    }
+    var want = new Array(n + 1).join(IDEOGRAPHIC_SPACE);
+    return String(text).split('\n').map(function (line) {
+      if (isBlank(line) || isChapter(line)) return line;
+      var body = line.replace(/^[\s\u3000]+/, '');
+      if (!body) return line;
+      if (info) info.indented++;
+      return want + body;
+    }).join('\n');
   }
 
   function safeRegExp(pattern, flags) {
@@ -136,6 +157,13 @@
     var Chapters = cfg.Chapters;
     var td = cfg.titleDetect;
     var base = String(text || '');
+    // legado 的 reSegment 会吞掉所有 [\u3000\s]；这里把启用的段首规则补回去，
+    // 否则「段落重拍」一开，标题后的段落标记（全角空格）就全没了。
+    function restoreIndent(out) {
+      var rules = (cfg.rules && cfg.rules.length) ? cfg.rules : legacyConfigRules(cfg);
+      var indentRule = rules.filter(function (r) { return r && r.kind === 'indent' && r.enabled !== false; })[0];
+      return indentRule ? indentText(out, indentRule.value) : out;
+    }
 
     if (Chapters && td && td.enabled) {
       try {
@@ -164,7 +192,7 @@
         });
         addGap(base.slice(cursor));
         info.smartSegment = 1;
-        return buf;
+        return restoreIndent(buf);
       } catch (e) { /* 标题探测失败时退回整篇重分段 */ }
     }
     var r2 = Resegment.smartSegment(base, segCfg);
@@ -172,7 +200,7 @@
     ['hardJoined', 'resegmented', 'dropped'].forEach(function (k) {
       info[k] = (info[k] || 0) + ((r2.info && r2.info[k]) || 0);
     });
-    return r2.text;
+    return restoreIndent(r2.text);
   }
 
   /**
@@ -197,26 +225,10 @@
             return line.replace(/^[\s\u3000]+|[\s\u3000]+$/g, '');
           }).join('\n');
           break;
-        case 'indent': {
-          var raw = Number(rule.value) || 0;
+        case 'indent':
           // 0 = 「无空格」：连同标题行一起去掉段首空白；1/2 = 统一补全角空格
-          var n = raw === 0 ? -1 : Math.max(1, Math.min(2, raw));
-          if (n < 0) {
-            out = out.split('\n').map(function (line) {
-              return line.replace(/^[\s\u3000]+/, '');
-            }).join('\n');
-          } else {
-            var want = new Array(n + 1).join(IDEOGRAPHIC_SPACE);
-            out = out.split('\n').map(function (line) {
-              if (isBlank(line) || isChapter(line)) return line;
-              var body = line.replace(/^[\s\u3000]+/, '');
-              if (!body) return line;
-              info.indented++;
-              return want + body;
-            }).join('\n');
-          }
+          out = indentText(out, rule.value, info);
           break;
-        }
         case 'dropPageNumber':
           out = out.split('\n').filter(function (line) {
             if (isPageNumber(line)) { info.dropped++; return false; }

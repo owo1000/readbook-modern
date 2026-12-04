@@ -440,6 +440,7 @@ async function main() {
     document.getElementById('btnSettings').click();
     document.getElementById('setTypoOn').checked = true;
     document.getElementById('setSegOn').checked = true;
+    document.getElementById('setCenterTitles').checked = true;
     document.getElementById('btnSaveSettings').click();
     return true;
   })()`);
@@ -449,12 +450,15 @@ async function main() {
     afterSettings = await evaluate(`(() => ({
       pos: document.getElementById('stPos').textContent,
       indented: document.getElementById('paper').textContent.indexOf('\\u3000') >= 0,
-      toc: document.getElementById('btnToc').hidden
+      toc: document.getElementById('btnToc').hidden,
+      centered: document.querySelectorAll('#paper .rb-chapter-title').length,
+      align: (function () { var e = document.querySelector('#paper .rb-chapter-title');
+        return e ? getComputedStyle(e).textAlign : ''; })()
     }))()`);
   }
   check('大文件打开后改设置：排版与标题目录即时重建',
-    /压力测试/.test(afterSettings.pos) && afterSettings.indented && !afterSettings.toc,
-    JSON.stringify(afterSettings));
+    /压力测试/.test(afterSettings.pos) && afterSettings.indented && !afterSettings.toc &&
+    afterSettings.centered > 0 && afterSettings.align === 'center', JSON.stringify(afterSettings));
 
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 

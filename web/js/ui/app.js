@@ -191,8 +191,17 @@
     index = Math.max(0, Math.min(book.chapters.length - 1, index | 0));
     var token = ++S.lazy.token;
     S.lazy.loading = true;
+    // 章内只保护「本章标题」这一行：段落重拍才不会把标题和第一段合并。
+    var title = (book.chapters[index] || {}).title || '';
+    var td = title ? {
+      enabled: true,
+      manualRule: {
+        pattern: '^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\u3000]*$',
+        flags: 'gm'
+      }
+    } : { enabled: false };
     return LazyBook.load(book, index, {
-      docOptions: docOptions({ titleDetect: { enabled: false } }),
+      docOptions: docOptions({ titleDetect: td }),
       edits: S.edits
     }).then(function (doc) {
       if (token === S.lazy.token) S.lazy.loading = false;
@@ -462,6 +471,59 @@
     }).filter(function (m) { return m.chapter === S.doc.lazy.index; });
   }
 
+  /** 已识别的章节标题集合（大文件模式下 doc.chapters 的 title 同样可用）。 */
+  function chapterTitleSet() {
+    var set = new Set();
+    var list = (S.doc && S.doc.chapters) || [];
+    list.forEach(function (c) {
+      if (!c || !c.title) return;
+      set.add(String(c.title).replace(/^[\s\u3000]+|[\s\u3000]+$/g, ''));
+    });
+    if (S.doc && S.doc.lazy && S.doc.lazy.title) {
+      set.add(String(S.doc.lazy.title).replace(/^[\s\u3000]+|[\s\u3000]+$/g, ''));
+    }
+    return set;
+  }
+
+  /**
+   * 把正文追加到 frag。标题居中时只包一层 span，换行仍在 textContent 里，
+   * 所以 Doc 的字符偏移、查找高亮和阅读比例都不会错位。
+   */
+  function appendDisplayText(frag, text) {
+    if (!S.settings.centerChapterTitles || !S.doc || !text) {
+      if (text) frag.appendChild(document.createTextNode(text));
+      return;
+    }
+    var titles = chapterTitleSet();
+    if (!titles.size) { frag.appendChild(document.createTextNode(text)); return; }
+    var pos = 0, nl = text.indexOf('\n');
+    while (nl >= 0) {
+      var raw = text.slice(pos, nl + 1);
+      var line = raw.slice(0, -1).replace(/^[\s\u3000]+|[\s\u3000]+$/g, '');
+      if (titles.has(line)) {
+        var span = document.createElement('span');
+        span.className = 'rb-chapter-title';
+        span.textContent = raw;
+        frag.appendChild(span);
+      } else {
+        frag.appendChild(document.createTextNode(raw));
+      }
+      pos = nl + 1;
+      nl = text.indexOf('\n', pos);
+    }
+    if (pos < text.length) {
+      var tail = text.slice(pos).replace(/^[\s\u3000]+|[\s\u3000]+$/g, '');
+      if (titles.has(tail)) {
+        var last = document.createElement('span');
+        last.className = 'rb-chapter-title';
+        last.textContent = text.slice(pos);
+        frag.appendChild(last);
+      } else {
+        frag.appendChild(document.createTextNode(text.slice(pos)));
+      }
+    }
+  }
+
   function render(ratio, jump) {
     if (!S.doc) return;
     var text = S.doc.text;
@@ -469,7 +531,10 @@
     if (marks.length && text.length < 1500000) {
       renderWithMarks(marks);
     } else {
-      el.paper.textContent = text;
+      var frag = document.createDocumentFragment();
+      appendDisplayText(frag, text);
+      el.paper.textContent = '';
+      el.paper.appendChild(frag);
     }
     layoutPages();
     if (jump) requestAnimationFrame(function () { scrollToRatio(ratio); updateStatus(); });
@@ -482,14 +547,14 @@
     var pos = 0;
     (list || visibleMatches()).forEach(function (m, i) {
       if (m.index < pos) return;
-      if (m.index > pos) frag.appendChild(document.createTextNode(text.slice(pos, m.index)));
+      if (m.index > pos) appendDisplayText(frag, text.slice(pos, m.index));
       var mark = document.createElement('mark');
       mark.textContent = text.slice(m.index, m.index + (m.length || 1));
       if ((m.globalIndex == null ? i : m.globalIndex) === S.find.idx) mark.className = 'current';
       frag.appendChild(mark);
       pos = m.index + (m.length || 1);
     });
-    if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+    if (pos < text.length) appendDisplayText(frag, text.slice(pos));
     el.paper.textContent = '';
     el.paper.appendChild(frag);
   }
@@ -991,6 +1056,7 @@
       '<h3>智能标题识别</h3>' +
       '<p class="hint">从 legado 移植的 25 条标题正则与「移除重复标题」处理规则。"自动择优"逐条试匹配挑最合适的一条；"单套"只取当前规则集；"合并"汇总所有启用套。支持自定义正则、多套切换/合并，识别结果生成顶栏「目录」。</p>' +
       '<label class="row"><span>启用智能标题识别</span><input id="setSegOn" type="checkbox"' + (s.titleDetectEnabled ? ' checked' : '') + '></label>' +
+      '<label class="row"><span>章节标题居中显示</span><input id="setCenterTitles" type="checkbox"' + (s.centerChapterTitles ? ' checked' : '') + '></label>' +
       '<label class="row"><span>规则模式</span><select id="setSegMode">' +
       '<option value="auto">自动择优（推荐）</option><option value="set">单套切换</option><option value="merge">合并所有启用套</option></select></label>' +
       '<label class="row"><span>当前规则集</span><select id="setSegActive"></select></label>' +
@@ -1314,6 +1380,7 @@
         s.smartSegmentEnabled = !!segRule;
         s.tolerance = segRule ? segRule.tolerance : s.tolerance;
         s.titleDetectEnabled = g('setSegOn').checked;
+        s.centerChapterTitles = g('setCenterTitles').checked;
         s.segmentMode = g('setSegMode').value;
         s.segmentActiveSet = g('setSegActive').value;
         // 从编辑器收集规则（内置集也允许修改，改动后整体存为用户规则集）

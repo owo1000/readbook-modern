@@ -79,3 +79,28 @@ test('Doc.create 使用统一规则链时智能分段仍保护标题行', () => 
   assert.ok(m.chapters.some((c) => c.title.includes('第二章')));
   assert.ok(m.typography.info.smartSegment === 1);
 });
+
+test('数字编号章节标题不参与段首缩进', () => {
+  assert.equal(T.isChapter('1.多萝茜'), true);
+  assert.equal(T.isChapter('2、启程'), true);
+  const out = T.apply('1.多萝茜\n　正文。', {
+    rules: [{ kind: 'indent', value: 2, enabled: true }]
+  }).text;
+  assert.ok(out.startsWith('1.多萝茜\n'), JSON.stringify(out));
+  assert.ok(out.includes('　　正文。'));
+});
+
+test('段落重拍后补回段首标记，标题后的段落不再丢失全角空格', () => {
+  const text = ['1.多萝茜', '　“魔镜啊，魔镜，请问谁是最美的人？”', '　阴暗的房间里，少女正在梳妆。'].join('\n');
+  const rules = [
+    { kind: 'indent', value: 2, enabled: true },
+    { kind: 'smartSegment', tolerance: 6, enabled: true }
+  ];
+  const out = T.apply(text, {
+    rules, Chapters,
+    titleDetect: { enabled: true, manualRule: { pattern: '^\\d{1,5}[.、].{0,30}$', flags: 'gm' } }
+  }).text;
+  const lines = out.split('\n');
+  assert.equal(lines[0].trim(), '1.多萝茜');
+  assert.ok(lines.slice(1).filter((x) => x.trim()).every((x) => x.startsWith('　　')), JSON.stringify(out));
+});

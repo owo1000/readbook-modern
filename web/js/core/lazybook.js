@@ -301,11 +301,14 @@
       var ch = book.chapters[index];
       var bytes = new Uint8Array(await book.file.slice(ch.start, ch.end).arrayBuffer());
       var text = Enc.decode(bytes, book.encoding).text;
+      // 目录已在扫描阶段建好；章内默认不再跑标题规则，但调用方可传入只保护本章标题的
+      // manualRule，避免「段落重拍」把标题和第一段合并。
+      var td = (o.docOptions && o.docOptions.titleDetect) || { enabled: false };
       var cfg = Object.assign({}, o.docOptions || {}, {
         text: text,
         encoding: book.encoding,
         bytes: null,
-        titleDetect: { enabled: false }   // 目录已在扫描阶段建好，章内不再整段跑标题规则
+        titleDetect: td
       });
       var doc = Doc.create(cfg);
       doc.lazy = { book: book, index: index, start: ch.start, end: ch.end, title: ch.title };
