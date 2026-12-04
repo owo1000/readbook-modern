@@ -211,6 +211,24 @@
   function firstTag(xml, name) { var a = tagAll(xml, name); return a.length ? a[0] : null; }
   function tagText(xml, name) { var t = firstTag(xml, name); return t ? t.text.trim() : ''; }
 
+  /**
+   * 递归收集同名嵌套节点。NCX 的 <navPoint> 会按「卷 → 章」嵌套，
+   * tagAll() 只返回最外层（遇到子节点会整体跳过），这里把子节点也展开。
+   */
+  function tagAllNested(xml, name) {
+    var out = [];
+    function walk(s) {
+      tagAll(s, name).forEach(function (node) {
+        out.push(node);
+        var inner = node.raw.replace(new RegExp('</' + name + '\\s*>$', 'i'), '');
+        var gt = inner.indexOf('>');
+        if (gt >= 0) walk(inner.slice(gt + 1));
+      });
+    }
+    walk(String(xml || ''));
+    return out;
+  }
+
   function dirname(path) {
     var i = String(path).lastIndexOf('/');
     return i < 0 ? '' : String(path).slice(0, i);
@@ -242,6 +260,88 @@
       .filter(function (l, i, arr) { return l || (i && arr[i - 1]); }).join('\n').replace(/\n+$/, '');
   }
 
+  function guessMime(path) {
+    var ext = String(path || '').split('.').pop().toLowerCase();
+    if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+    if (ext === 'png') return 'image/png';
+    if (ext === 'gif') return 'image/gif';
+    if (ext === 'webp') return 'image/webp';
+    if (ext === 'svg') return 'image/svg+xml';
+    return 'application/octet-stream';
+  }
+
+  /**
+   * 封面探测：兼容 EPUB3 properties="cover-image"、EPUB2 <meta name="cover">、
+   * <guide><reference type="cover"> 指向的封面页里的 <img>/<image>，以及常见文件名。
+   * @returns {{path, href, mime, bytes}|null}
+   */
+  function detectCover(files, opfPath, opf, manifest) {
+    var refs = [];
+    Object.keys(manifest).forEach(function (id) {
+      if (/\bcover-image\b/.test(manifest[id].properties || '')) refs.push(id);
+    });
+    tagAll(opf, 'meta').forEach(function (m) {
+      if (String(m.attrs.name || '').toLowerCase() === 'cover' && m.attrs.content) refs.push(m.attrs.content);
+    });
+    Object.keys(manifest).forEach(function (id) {
+      var it = manifest[id];
+      if (/^image\//i.test(it['media-type'] || '') && /cover/i.test(it.href || '')) refs.push(id);
+    });
+
+    function itemFor(ref) {
+      if (manifest[ref]) return manifest[ref];
+      var keys = Object.keys(manifest), tail = String(ref).split('/').pop();
+      for (var i = 0; i < keys.length; i++) {
+        var it = manifest[keys[i]];
+        if (it.href === ref || (it.href && it.href.split('/').pop() === tail)) return it;
+      }
+      return null;
+    }
+    function pack(item) {
+      var path = resolvePath(opfPath, item.href);
+      if (!files[path]) return null;
+      return { path: path, href: item.href, mime: item['media-type'] || guessMime(path), bytes: files[path] };
+    }
+    for (var i = 0; i < refs.length; i++) {
+      var item = itemFor(refs[i]);
+      if (item && /^image\//i.test(item['media-type'] || guessMime(item.href))) {
+        var found = pack(item);
+        if (found) return found;
+      }
+    }
+    // 封面页：从 guide 的 reference type="cover" 里找实际图片
+    var pages = [];
+    tagAll(opf, 'reference').forEach(function (r) {
+      if (String(r.attrs.type || '').toLowerCase() === 'cover' && r.attrs.href) {
+        pages.push(resolvePath(opfPath, r.attrs.href));
+      }
+    });
+    for (var p = 0; p < pages.length; p++) {
+      var html = str(files[pages[p]] || '');
+      var imgs = tagAll(html, 'image').concat(tagAll(html, 'img'));
+      for (var j = 0; j < imgs.length; j++) {
+        var src = imgs[j].attrs['xlink:href'] || imgs[j].attrs.src || imgs[j].attrs.href;
+        if (!src || /^data:/i.test(src)) continue;
+        var path = resolvePath(pages[p], src);
+        if (files[path]) return { path: path, page: pages[p], href: path.replace(/^OEBPS\//, ''), mime: guessMime(path), bytes: files[path] };
+      }
+    }
+    return null;
+  }
+
+  /** 正文首行的标题可能被拆成「第8章」+「翻篇」两行，按目录标题合并后去掉。 */
+  function stripLeadingTitle(lines, title) {
+    var want = String(title || '').replace(/[\s\u3000]+/g, '');
+    if (!want) return lines;
+    var acc = '';
+    for (var i = 0; i < Math.min(lines.length, 5); i++) {
+      acc += String(lines[i]).replace(/[\s\u3000]+/g, '');
+      if (acc === want) return lines.slice(i + 1);
+      if (want.indexOf(acc) !== 0) break;
+    }
+    return lines;
+  }
+
   // ---------------------------------------------------------------- EPUB 读
   /**
    * @param {Uint8Array|ArrayBuffer} bytes
@@ -257,8 +357,10 @@
     var meta = {
       title: tagText(opf, 'dc:title') || tagText(opf, 'title'),
       author: tagText(opf, 'dc:creator') || tagText(opf, 'creator'),
+      description: htmlToText(tagText(opf, 'dc:description')).trim(),
       language: tagText(opf, 'dc:language'),
-      opfPath: opfPath
+      opfPath: opfPath,
+      cover: null
     };
 
     // manifest: id → {href, mediaType}
@@ -274,6 +376,7 @@
     var ncxId = (firstTag(opf, 'spine') || {}).attrs.toc;
     var ncxHref = (manifest[ncxId] || {}).href || 'toc.ncx';
     var ncxPath = resolvePath(opfPath, ncxHref);
+    meta.cover = detectCover(files, opfPath, opf, manifest);
     var navPath = null;
     Object.keys(manifest).forEach(function (id) {
       if ((manifest[id].properties || '').indexOf('nav') >= 0) navPath = resolvePath(opfPath, manifest[id].href);
@@ -287,7 +390,7 @@
       });
     } else if (files[ncxPath]) {
       var ncx = str(files[ncxPath]);
-      tagAll(ncx, 'navPoint').forEach(function (np) {
+      tagAllNested(ncx, 'navPoint').forEach(function (np) {
         var label = tagText(np.raw, 'text') || '章节';
         var content = firstTag(np.raw, 'content') || {};
         var href = content.attrs.src || '';
@@ -308,6 +411,8 @@
       var href = String(item.href || '').split('#')[0];
       var path = resolvePath(opfPath, href);
       if (!files[path] || used[path]) return;
+      if (meta.cover && (path === meta.cover.path || path === meta.cover.page)) return;  // 封面不进正文
+      if (/^封面$/i.test(String(item.title || '').trim())) return;
       used[path] = 1;
       var html = str(files[path]);
       var title = item.title;
@@ -315,11 +420,9 @@
         var t = tagText(html, 'h1') || tagText(html, 'h2') || tagText(html, 'title');
         title = t || ('第 ' + (i + 1) + ' 节');
       }
-      var text = htmlToText(html);
-      // 若目录标题已在正文首行，去掉重复行
-      var lines = text.split('\n');
-      if (lines.length && lines[0].trim() === title.trim()) lines.shift();
-      chapters.push({ title: title.trim(), text: lines.join('\n').trim(), href: href, index: i });
+      var lines = htmlToText(html).split('\n');
+      lines = stripLeadingTitle(lines, title);
+      chapters.push({ title: title.trim(), text: lines.join('\n').trim(), href: href, index: chapters.length });
     });
 
     // 目录没覆盖到 spine 中的章节时补齐
@@ -356,13 +459,16 @@
   }
 
   /**
-   * @param {{title:string, author?:string, chapters:Array<{title,text}>}} book
+   * @param {{title:string, author?:string, description?:string,
+   *          cover?:{data:Uint8Array, mime:string}, chapters:Array<{title,text}>}} book
    * @returns {Uint8Array} epub 字节
    */
   function write(book) {
     var b = book || {};
     var title = b.title || '未命名';
     var author = b.author || '';
+    var description = b.description || '';
+    var cover = b.cover && b.cover.data ? b.cover : null;
     var chapters = (b.chapters || []).filter(function (c) { return c && (c.text || c.title); });
     if (!chapters.length) {
       chapters = [{ title: '正文', text: String(b.text || '') }];
@@ -377,9 +483,25 @@
     entries.push({ name: 'OEBPS/Styles/main.css', data:
       'body{font-family:serif;line-height:1.75;margin:2em}h2.head{text-align:center;margin:2em 0 1em}p{text-indent:2em;margin:0 0 .5em}' });
 
+    var coverName = '';
+    if (cover) {
+      var mime = String(cover.mime || '').toLowerCase();
+      var ext = /png/.test(mime) ? 'png' : /gif/.test(mime) ? 'gif' : /webp/.test(mime) ? 'webp' : /svg/.test(mime) ? 'svg' : 'jpg';
+      coverName = 'Images/cover.' + ext;
+      entries.push({ name: 'OEBPS/' + coverName, data: cover.data });
+      entries.push({ name: 'OEBPS/Text/cover.xhtml', data:
+        '<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>封面</title></head>' +
+        '<body><div style="text-align:center"><img src="../' + coverName + '" alt="封面"/></div></body></html>' });
+    }
+
     var manifest = [], spine = [], navMap = [];
     manifest.push('<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>');
     manifest.push('<item id="css" href="Styles/main.css" media-type="text/css"/>');
+    if (cover) {
+      manifest.push('<item id="cover-image" href="' + coverName + '" media-type="' + escapeXml(cover.mime || guessMime(coverName)) +
+        '" properties="cover-image"/>');
+      manifest.push('<item id="cover-page" href="Text/cover.xhtml" media-type="application/xhtml+xml"/>');
+    }
     chapters.forEach(function (c, i) {
       var name = 'Text/chapter_' + (i + 1) + '.xhtml';
       var tpl = CHAPTER_TPL.replace(/\{title\}/g, escapeXml(c.title || ('第 ' + (i + 1) + ' 节')));
@@ -403,11 +525,15 @@
       '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n' +
       '<dc:title>' + escapeXml(title) + '</dc:title>\n' +
       '<dc:creator>' + escapeXml(author) + '</dc:creator>\n' +
+      '<dc:description>' + escapeXml(description) + '</dc:description>\n' +
       '<dc:language>zh</dc:language>\n' +
       '<dc:identifier id="duokan-book-id">urn:uuid:readbook-modern</dc:identifier>\n' +
       '<dc:publisher>ReadBook Modern</dc:publisher>\n' +
+      (cover ? '<meta name="cover" content="cover-image"/>\n' : '') +
       '</metadata>\n<manifest>\n' + manifest.join('\n') + '\n</manifest>\n' +
-      '<spine toc="ncx">\n' + spine.join('\n') + '\n</spine>\n</package>\n';
+      '<spine toc="ncx">\n' + spine.join('\n') + '\n</spine>\n' +
+      (cover ? '<guide><reference type="cover" title="封面" href="Text/cover.xhtml"/></guide>\n' : '') +
+      '</package>\n';
     entries.push({ name: 'OEBPS/content.opf', data: opf });
 
     return zip(entries);

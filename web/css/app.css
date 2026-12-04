@@ -595,3 +595,18 @@ kbd {
 .toc-rail-item .toc-no { min-width: 24px; }
 .toc-rail-item .toc-title { flex: 1; }
 .toc-rail-empty { padding: 16px 12px; font-size: 12px; line-height: 1.7; color: var(--chrome-muted); }
+
+/* EPUB 封面预览与另存对话框的封面/元数据表单 */
+.cover-view { display: flex; justify-content: center; }
+.cover-view img {
+  max-width: min(72vw, 460px); max-height: 72vh; object-fit: contain;
+  border-radius: 8px; box-shadow: 0 8px 28px color-mix(in srgb, var(--text) 22%, transparent);
+}
+.save-cover-row { align-items: start !important; }
+.save-cover-pick { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.save-cover-thumb {
+  width: 52px; height: 70px; object-fit: contain; border: 1px solid var(--chrome-border);
+  border-radius: 4px; background: var(--chrome-bg);
+}
+.save-cover-none { color: var(--chrome-muted); font-size: 12px; }
+.save-cover-pick input[type="file"] { max-width: 240px; font-size: 12px; }

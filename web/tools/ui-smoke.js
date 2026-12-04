@@ -460,6 +460,120 @@ async function main() {
     /压力测试/.test(afterSettings.pos) && afterSettings.indented && !afterSettings.toc &&
     afterSettings.centered > 0 && afterSettings.align === 'center', JSON.stringify(afterSettings));
 
+  // 11. 大文件全书重排版导出：另存 TXT 不再是「只导当前章」
+  await evaluate(`(() => {
+    window.__blobs = [];
+    const orig = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = function (b) { window.__blobs.push(b); return orig(b); };
+    document.getElementById('btnSaveAs').click();
+    document.getElementById('btnSaveConfirm').click();
+    return true;
+  })()`);
+  let exported = null;
+  for (let i = 0; i < 300 && !exported; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    exported = await evaluate(`(async () => {
+      if (!window.__blobs.length || window.__exportStats) return window.__exportStats || null;
+      const t = await window.__blobs[window.__blobs.length - 1].text();
+      window.__exportStats = {
+        len: t.length,
+        titles: (t.match(/第\\d+章 压力测试/g) || []).length,
+        indented: t.indexOf('\\u3000') >= 0,
+        lastToken: t.indexOf('TOKEN_20') >= 0
+      };
+      return window.__exportStats;
+    })()`);
+  }
+  check('大文件另存 TXT：全书逐章重排版后导出',
+    !!exported && exported.len > largeDoc.textLen && exported.titles >= 18 &&
+    exported.indented && exported.lastToken, JSON.stringify(exported));
+
+  // 12. EPUB 封面解析 + 另存表单：手填作者/简介，留空则为空
+  await evaluate(`(async () => {
+    const E = window.RBEpub;
+    const cover = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const bytes = E.write({ title: '封面书', author: '原作者', description: '原简介',
+      cover: { data: cover, mime: 'image/jpeg' },
+      chapters: [{ title: '第一章', text: '正文内容。' }, { title: '第二章', text: '后续内容。' }] });
+    const file = new File([bytes], 'cover-book.epub', { type: 'application/epub+zip' });
+    const input = document.getElementById('fileInput');
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  let epubOpened = false;
+  for (let i = 0; i < 100 && !epubOpened; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    epubOpened = await evaluate("!document.getElementById('btnCover').hidden && document.getElementById('stFile').textContent.indexOf('cover-book') >= 0");
+  }
+  check('EPUB 封面被解析并显示封面按钮', epubOpened, String(epubOpened));
+  await evaluate("document.getElementById('btnCover').click()");
+  const coverShown = await evaluate("!!document.querySelector('.cover-view img')");
+  check('EPUB 封面预览可打开', coverShown, String(coverShown));
+  await evaluate("document.getElementById('modalRoot').hidden = true");
+
+  const form = await evaluate(`(() => {
+    document.getElementById('btnSaveAs').click();
+    const f = document.getElementById('saveFormat');
+    f.value = 'epub'; f.dispatchEvent(new Event('change', { bubbles: true }));
+    return {
+      visible: !document.getElementById('saveEpubFields').hidden,
+      author: document.getElementById('saveAuthor').value,
+      description: document.getElementById('saveDescription').value,
+      thumb: !document.getElementById('saveCoverThumb').hidden
+    };
+  })()`);
+  check('另存 EPUB：封面/作者/简介表单可用并回填元数据',
+    form.visible && form.author === '原作者' && form.description === '原简介' && form.thumb, JSON.stringify(form));
+
+  // 留空 + 不使用封面：保存后也必须为空
+  await evaluate(`(() => {
+    window.__blobs = [];
+    document.getElementById('saveAuthor').value = '';
+    document.getElementById('saveDescription').value = '';
+    document.getElementById('btnSaveCoverClear').click();
+    document.getElementById('btnSaveConfirm').click();
+    return true;
+  })()`);
+  let blankMeta = null;
+  for (let i = 0; i < 100 && !blankMeta; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    blankMeta = await evaluate(`(async () => {
+      if (!window.__blobs.length) return null;
+      const buf = await window.__blobs[window.__blobs.length - 1].arrayBuffer();
+      const b = await window.RBEpub.read(new Uint8Array(buf));
+      return { author: b.meta.author, description: b.meta.description, cover: !!b.meta.cover };
+    })()`);
+  }
+  check('另存 EPUB：作者/简介留空且不使用封面时导出为空',
+    !!blankMeta && blankMeta.author === '' && blankMeta.description === '' && !blankMeta.cover,
+    JSON.stringify(blankMeta));
+
+  // 手填作者/简介也要写进导出文件
+  await evaluate(`(() => {
+    window.__blobs = [];
+    document.getElementById('btnSaveAs').click();
+    const f = document.getElementById('saveFormat');
+    f.value = 'epub'; f.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('saveAuthor').value = '测试作者';
+    document.getElementById('saveDescription').value = '测试简介';
+    document.getElementById('btnSaveConfirm').click();
+    return true;
+  })()`);
+  let filledMeta = null;
+  for (let i = 0; i < 100 && !filledMeta; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    filledMeta = await evaluate(`(async () => {
+      if (!window.__blobs.length) return null;
+      const buf = await window.__blobs[window.__blobs.length - 1].arrayBuffer();
+      const b = await window.RBEpub.read(new Uint8Array(buf));
+      return { author: b.meta.author, description: b.meta.description };
+    })()`);
+  }
+  check('另存 EPUB：手填作者/简介写入成功',
+    !!filledMeta && filledMeta.author === '测试作者' && filledMeta.description === '测试简介',
+    JSON.stringify(filledMeta));
+
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   try { await cdp(ws, 'Browser.close'); } catch (e) { /* ignore */ }

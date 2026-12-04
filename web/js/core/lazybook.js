@@ -312,9 +312,12 @@
       });
       var doc = Doc.create(cfg);
       doc.lazy = { book: book, index: index, start: ch.start, end: ch.end, title: ch.title };
-      doc.chapters = book.chapters.map(function (c) {
-        return { title: c.title, start: c.start, ratio: c.start / (book.size || 1), level: 1 };
-      });
+      // 全书导出时会逐章调用 load()：复制整本目录纯属浪费，light 模式跳过。
+      if (!o.light) {
+        doc.chapters = book.chapters.map(function (c) {
+          return { title: c.title, start: c.start, ratio: c.start / (book.size || 1), level: 1 };
+        });
+      }
       // 设置变更会 invalidate()：旧异步结果不能再回到缓存里
       if (generation === (book.generation || 0)) {
         book.cache.set(index, doc);
