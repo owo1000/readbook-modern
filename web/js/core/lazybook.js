@@ -30,8 +30,11 @@
   var FALLBACK_BYTES = 1024 * 1024;   // 未开标题识别时的定长分块
   var HEAD_BYTES = 512 * 1024;        // legado 只用前 512 KB 做规则择优 / 编码识别
   var CACHE_PREFIX = 'rbmod:lazyidx:';
-  var CACHE_VERSION = 1;
+  var CACHE_VERSION = 3;
   var MAX_CACHE_CHAPTERS = 3;         // legado 的 3 章滑动窗口
+  // 标题规则误命中（例如只识别到书名）时会把整本当一章：渲染超大章会卡死。
+  // 目录建好后统一按扫描时的完整行边界把超长章切成 1MB 以内的阅读单元。
+  var MAX_CHAPTER_BYTES = FALLBACK_BYTES;
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -142,12 +145,40 @@
     } catch (e) { /* 配额不足时忽略：索引仍可用，只是下次要重扫 */ }
   }
 
-  function finishChapters(chapters, size) {
-    for (var i = 0; i < chapters.length; i++) {
-      chapters[i].index = i;
-      chapters[i].end = i + 1 < chapters.length ? chapters[i + 1].start : size;
+  /**
+   * 补齐 end/index；同时把超过 MAX_CHAPTER_BYTES 的章按扫描时的完整行边界切开。
+   * splits 来自 scanChunks 的 c.base，全部落在完整行首，切分不会截半个字符。
+   */
+  function finishChapters(chapters, size, splits) {
+    var marks = (splits || []).slice().sort(function (a, b) { return a - b; });
+    // 扫描阶段每条 title 的 end 都是文件末尾；必须先用「下一条 start」定好真实边界，
+    // 否则每个原始章都会被同一组 splits 重复切开，导致 start 乱序、locate 全错。
+    var normalized = (chapters || []).map(function (raw) {
+      return { title: raw.title, start: raw.start, end: raw.end == null ? size : raw.end };
+    }).sort(function (a, b) { return a.start - b.start; });
+    for (var n = 0; n < normalized.length; n++) {
+      normalized[n].end = n + 1 < normalized.length ? normalized[n + 1].start : size;
     }
-    return chapters;
+
+    var out = [];
+    normalized.forEach(function (ch) {
+      var start = ch.start, part = 0;
+      for (var i = 0; i < marks.length; i++) {
+        var p = marks[i];
+        if (p <= start || p >= ch.end) continue;
+        if (p - start < MAX_CHAPTER_BYTES) continue;
+        out.push({ title: part === 0 ? ch.title : ch.title + '（续' + (part + 1) + '）',
+          start: start, end: p });
+        start = p; part++;
+      }
+      out.push({ title: part === 0 ? ch.title : ch.title + '（续' + (part + 1) + '）',
+        start: start, end: ch.end });
+    });
+    for (var i = 0; i < out.length; i++) {
+      out[i].index = i;
+      out[i].end = i + 1 < out.length ? out[i + 1].start : size;
+    }
+    return out;
   }
 
   /**
@@ -223,7 +254,8 @@
     if (cached && (!cached.encoding || cached.encoding === encoding)) {
       return {
         file: file, name: file.name || '未命名', size: size, lastModified: file.lastModified || 0,
-        encoding: encoding, detection: det, chapters: cached.chapters,
+        encoding: encoding, detection: det,
+        chapters: finishChapters(cached.chapters, size, cached.splits),
         ruleName: cached.ruleName || '缓存目录', fromCache: true, cache: new Map(), pending: new Map(),
         titleDetectConfig: JSON.parse(JSON.stringify(o.titleDetect || null)),
         configSignature: sig, generation: 0
@@ -236,10 +268,12 @@
     var chapters = [{ title: (file.name || '正文').replace(/\.[^.]+$/, ''), start: 0, end: size }];
     var found = 0;
     var step = o.chunkBytes || (rule ? CHUNK_BYTES : FALLBACK_BYTES);
+    var chunkBases = [];
 
     await scanChunks(file, encoding, {
       chunkBytes: step,
       onChunk: function (c) {
+        if (c.base > 0) chunkBases.push(c.base);
         var bases = [];
         if (rule) {
           var hits = Chapters.collect(c.text, rule);
@@ -275,14 +309,14 @@
     chapters.forEach(function (c) {
       if (!unique.length || c.start - unique[unique.length - 1].start >= 2) unique.push(c);
     });
-    finishChapters(unique, size);
+    var finalChapters = finishChapters(unique, size, chunkBases);
     writeCache(file, sig, {
       version: CACHE_VERSION, encoding: encoding, ruleName: rule ? (rule.name || rule.pattern) : '定长分块',
-      chapters: unique
+      chapters: finalChapters, splits: chunkBases
     });
     return {
       file: file, name: file.name || '未命名', size: size, lastModified: file.lastModified || 0,
-      encoding: encoding, detection: det, chapters: unique,
+      encoding: encoding, detection: det, chapters: finalChapters,
       ruleName: rule ? (rule.name || rule.pattern) : '定长分块', fromCache: false,
       cache: new Map(), pending: new Map(),
       titleDetectConfig: JSON.parse(JSON.stringify(o.titleDetect || null)),
@@ -349,10 +383,13 @@
     var r = clamp(globalRatio || 0, 0, 1);
     var bytes = r * (book.size || 1);
     var list = book.chapters;
+    // 目录跳转传进来的 ratio 通常是 start/size，乘回去会有浮点误差，
+    // 不加容差时会落到上一章，表现为「目录点击后跳错章」。
+    var eps = Math.max(0.5, (book.size || 1) * 1e-9);
     var lo = 0, hi = list.length - 1;
     while (lo < hi) {
       var mid = (lo + hi + 1) >> 1;
-      if (list[mid].start <= bytes) lo = mid; else hi = mid - 1;
+      if (list[mid].start <= bytes + eps) lo = mid; else hi = mid - 1;
     }
     var ch = list[lo];
     var span = Math.max(1, ch.end - ch.start);
