@@ -114,6 +114,7 @@ find /tmp/rbcheck -type f | sort
 |---|---|
 | **三种阅读模式** | 行模式（滚屏）/ 页模式（翻页）/ 双页模式；页模式是 CSS 多栏排版，翻页**整页对齐**，不会露半列、切字 |
 | **编码** | 自动识别 GB18030(GBK/GB2312) / Big5 / UTF-8 / UTF-16（含无 BOM），可手动覆盖重解码 |
+| **超大 TXT** | 超过 4 MB 自动进入「按需加载」：只流式扫描目录（字节偏移 + 缓存），正文只排版当前章、内存里最多 3 章；14 MB 中文 TXT 从约 67 秒卡死降到约 0.3 秒打开。目录/书签/查找/翻章仍按全书比例工作 |
 | **外观方案** | 4 套现代方案 + **21 套原版出厂方案完整还原**；方案串与 `ReadBook.ini` 的 `Project<N>` 无损互转 |
 | **自动滚屏** | 速度 1–9，`←`/`→`、`+`/`-` 微调，`Esc` 停止；页模式下按整页定时翻 |
 | **鼠标控制滚屏** | 鼠标在窗口上方/下方自动滚动，越靠边缘越快；中间 36% 为死区。`Ctrl+Shift+M` 开关，兼容原版 `MouseCon` |
@@ -134,7 +135,7 @@ find /tmp/rbcheck -type f | sort
 ## 技术实现
 
 ```
-web/      原生 JS（无框架、无打包器）—— 逻辑拆成 encoding / theme / doc / search / store / shortcuts
+web/      原生 JS（无框架、无打包器）—— 逻辑拆成 encoding / theme / doc / lazybook / search / store / shortcuts
           + 一个 DOM 渲染层；用 node --test 直接跑逻辑测试
 native/   Win32 + WebView2（430 行 C++）：窗口 / 资源解包 / 虚源映射 / 外链隔离
 linux/    Debian 包构建：make_deb.py（Python 标准库直接构造 ar 归档）+ build-deb.sh 入口
@@ -211,6 +212,7 @@ readbook-modern/
 |---|---|---|
 | [`web/js/core/typography.js`](web/js/core/typography.js) | [`ContentProcessor.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentProcessor.kt)、[`AppPattern.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/constant/AppPattern.kt)、[`ContentHelp.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentHelp.kt) | 段落首尾空白清理（`processBookParagraphs`）、零宽字符 / 字数统计 / 作者署名 / `<usehtml>` 块的清洗正则（`noWordCountRegex`、`wordCountRegex`、`nameRegex`/`authorRegex`、`useHtmlRegex`）、引号与 `&quot;` 预处理规则 |
 | [`web/js/core/chapters.js`](web/js/core/chapters.js) | [`txtTocRule.json`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/assets/defaultData/txtTocRule.json)、[`TextFile.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/TextFile.kt)、[`ContentProcessor.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentProcessor.kt) | 25 条默认章节标题正则（逐字保留）、`getTocRule()` 自动择优算法、`sameTitleLineMatcher` 的「移除重复标题」规则 |
+| [`web/js/core/lazybook.js`](web/js/core/lazybook.js) | [`TextFile.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/TextFile.kt)、[`ReadBook.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/ReadBook.kt)、[`BookExtensions.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/BookExtensions.kt) | 512 KB 流式分块建目录 + 章节字节偏移、按偏移随机读取正文、只保留前后各一章的 3 章窗口、文件指纹变化才重扫索引 |
 | [`web/js/core/resegment.js`](web/js/core/resegment.js) | [`ContentHelp.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentHelp.kt) | `reSegment` / `findNewLines` 的预处理与后处理正则链、引号状态机与对话切分逻辑 |
 | [`web/js/core/epub.js`](web/js/core/epub.js) | [`EpubFile.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/EpubFile.kt)、[`EpubToc.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/EpubToc.kt)、[`EpubWriter.java`](https://github.com/LegadoTeam/legado/blob/master/modules/book/src/main/java/me/ag2s/epublib/epub/EpubWriter.java)、[`EpubReader.java`](https://github.com/LegadoTeam/legado/blob/master/modules/book/src/main/java/me/ag2s/epublib/epub/EpubReader.java) | EPUB 容器读写流程与 OPF / NCX 生成结构（`mimetype` 必须为首项且不压缩等约定）；上游使用的 `com.positiondev.epublib:epublib-core` 未被引入，本项目为零依赖自行实现 |
 

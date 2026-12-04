@@ -24,6 +24,7 @@
   var Fonts = window.RBFonts;
   var Native = window.RBNative;
   var MouseScroll = window.RBMouseScroll;
+  var LazyBook = window.RBLazyBook;
 
   var store = StoreApi.createStore();
 
@@ -37,7 +38,9 @@
     encoding: 'utf-8',
     edits: [],                 // 选中文字即时改字：{from,to,nth}，重排版时无损叠加
     ratio: 0,
-    find: { open: false, re: null, matches: [], idx: -1, query: '', truncated: false },
+    lazy: null,                // 大文件模式：{book, index, token}；只渲染当前章
+    openToken: 0,              // 异步打开大文件时取消旧任务
+    find: { open: false, re: null, matches: [], idx: -1, query: '', truncated: false, token: 0, activeChapter: -1 },
     auto: { on: false, raf: 0, acc: 0 },
     mouse: { on: false, raf: 0, y: 0, last: 0, acc: 0 },
     autoHide: { timer: 0, lastMouseY: -1 },
@@ -164,16 +167,112 @@
     return o;
   }
 
+  /* --------------------------------------------------------- 大文件按需加载
+   * legado 式：目录只存字节偏移，正文只排版「当前章」，窗口内最多 3 章。
+   * 小文件继续走原来的整本 Doc.create，行为不变。
+   */
+  function isLazy() { return !!(S.lazy && S.doc && S.doc.lazy); }
+
+  function lazyGlobalRatio() {
+    return isLazy() ? LazyBook.globalRatio(S.lazy.book, S.doc.lazy.index, S.ratio) : S.ratio;
+  }
+
+  /** 全书比例跳转（目录 / 书签 / 查找 / 百分比对话框都走这里）。 */
+  function gotoGlobalRatio(r, localRatio) {
+    r = Math.max(0, Math.min(1, r || 0));
+    if (!isLazy()) { scrollToRatio(r); onScroll(); return; }
+    var loc = LazyBook.locate(S.lazy.book, r);
+    loadLazyChapter(loc.index, localRatio == null ? loc.ratio : localRatio);
+  }
+
+  function loadLazyChapter(index, localRatio) {
+    if (!S.lazy) return Promise.resolve(null);
+    var book = S.lazy.book;
+    index = Math.max(0, Math.min(book.chapters.length - 1, index | 0));
+    var token = ++S.lazy.token;
+    S.lazy.loading = true;
+    return LazyBook.load(book, index, {
+      docOptions: docOptions({ titleDetect: { enabled: false } }),
+      edits: S.edits
+    }).then(function (doc) {
+      if (token === S.lazy.token) S.lazy.loading = false;
+      if (token !== S.lazy.token || S.lazy.book !== book) return null;
+      S.doc = doc;
+      S.lazy.index = index;
+      doc.segmentation = doc.segmentation || { ruleName: book.ruleName };
+      S.ratio = Math.max(0, Math.min(1, localRatio || 0));
+      // 不在这里清空查找结果：逐章搜索跳命中时先切章再高亮
+      render(S.ratio, true);
+      updateTocButton();
+      updateStatus();
+      return doc;
+    }).catch(function (e) {
+      if (token === S.lazy.token) S.lazy.loading = false;
+      if (token === S.lazy.token) toast('读取章节失败：' + (e && e.message || e));
+      return null;
+    });
+  }
+
+  function openLargeFile(file, opts) {
+    var o = opts || {};
+    var token = ++S.openToken;
+    S.lazy = null;
+    resetFind();
+    toast('大文件优化：正在建立章节索引（只扫描目录，不载入全文）…', 4000);
+    var cfg = docOptions();
+    return LazyBook.open(file, {
+      encoding: o.encoding || S.encoding,
+      titleDetect: cfg.titleDetect,
+      onProgress: function (p) {
+        if (token !== S.openToken) return;
+        el.stFile.textContent = file.name + '（索引 ' + Math.round(p.scanned / (p.total || 1) * 100) + '%）';
+      }
+    }).then(function (book) {
+      if (token !== S.openToken) return null;
+      S.lazy = { book: book, index: 0, token: 0 };
+      S.fileName = file.name || '未命名';
+      S.bookId = 'book:' + S.fileName + ':' + file.size;
+      S.edits = [];
+      S.encoding = book.encoding;
+      el.selEncoding.value = book.encoding;
+      el.empty.hidden = true;
+      var pos = store.position(S.bookId);
+      var loc;
+      if (o.startRatio != null) loc = LazyBook.locate(book, o.startRatio);
+      else if (pos && pos.lazy && pos.chapter != null) loc = { index: pos.chapter, ratio: pos.ratio || 0 };
+      else if (pos && pos.ratio != null) loc = LazyBook.locate(book, pos.ratio);
+      else loc = { index: 0, ratio: 0 };
+      return loadLazyChapter(loc.index, loc.ratio).then(function (doc) {
+        if (!doc || token !== S.openToken) return null;
+        store.addBook({
+          id: S.bookId, name: S.fileName, size: file.size, chars: Math.round(file.size / 2),
+          lines: book.chapters.length, encoding: book.encoding, format: 'big-txt', at: Date.now()
+        });
+        renderShelf();
+        updateTocButton();
+        toast('已打开 ' + S.fileName + '（' + Enc.label(book.encoding) + '，' +
+          book.chapters.length + ' 章 · 按需加载' + (book.fromCache ? ' · 目录命中缓存' : '') + '）');
+        return doc;
+      });
+    }).catch(function (e) {
+      if (token === S.openToken) toast('打开大文件失败：' + (e && e.message || e));
+      return null;
+    });
+  }
+
   /** 从源文本重建：切设置/改排版/即时改字后，手动修正仍在 S.edits 里叠加。 */
   function rebuildFromSource(ratio) {
     if (!S.doc) return;
+    if (isLazy()) { loadLazyChapter(S.lazy.index, ratio == null ? S.ratio : ratio); return; }
     S.doc = Doc.create(docOptions({ text: S.doc.sourceText, encoding: S.doc.encoding }));
     render(ratio == null ? S.ratio : ratio, true);
     updateStatus();
   }
 
   function applySettingsToDoc() {
-    if (!S.doc || !S.doc.bytes) return;
+    if (!S.doc) return;
+    if (isLazy()) { rebuildFromSource(S.ratio); updateTocButton(); return; }
+    if (!S.doc.bytes) return;
     // 编码没变时从源文本重建，避免丢失 sourceText；编码切换请走 rebuildDoc。
     rebuildFromSource(S.ratio);
     updateTocButton();
@@ -188,6 +287,8 @@
   }
 
   function openBytes(bytes, name, encoding) {
+    S.openToken++;
+    S.lazy = null;
     var enc = encoding || S.encoding || 'auto';
     S.fileName = name || '未命名';
     S.bookId = 'book:' + S.fileName + ':' + bytes.length;
@@ -245,8 +346,7 @@
         var c = list[Number(btn.getAttribute('data-i'))];
         if (!c) return;
         closeTocRail(true);
-        scrollToRatio(c.ratio);
-        onScroll();
+        gotoGlobalRatio(c.ratio);
       });
     });
     el.tocRail.dataset.dirty = '0';
@@ -271,6 +371,10 @@
 
   function openFile(file) {
     var reader = new FileReader();
+    if (file.size > LazyBook.THRESHOLD && !/\.epub$/i.test(file.name || '')) {
+      openLargeFile(file);
+      return;
+    }
     reader.onload = function () {
       var bytes = new Uint8Array(reader.result);
       if (/\.epub$/i.test(file.name || '')) {
@@ -294,6 +398,8 @@
 
   /** 打开已解析好的文本（EPUB / 剪贴板等）：与 openBytes 共用书架与位置逻辑。 */
   function openParsedText(text, bytes, name, encoding, meta) {
+    S.openToken++;
+    S.lazy = null;
     S.fileName = name || '未命名';
     S.bookId = 'book:' + S.fileName + ':' + bytes.length;
     S.edits = [];
@@ -316,11 +422,20 @@
     updateTocButton();
   }
 
+  /** 当前 DOM 里的章节对应的查找命中（大文件模式按章过滤）。 */
+  function visibleMatches() {
+    if (!isLazy() || !S.find.matches.length) return S.find.matches;
+    return S.find.matches.map(function (m, i) {
+      return { index: m.index, length: m.length, chapter: m.chapter, globalIndex: i };
+    }).filter(function (m) { return m.chapter === S.doc.lazy.index; });
+  }
+
   function render(ratio, jump) {
     if (!S.doc) return;
     var text = S.doc.text;
-    if (S.find.matches.length && text.length < 1500000) {
-      renderWithMarks();
+    var marks = visibleMatches();
+    if (marks.length && text.length < 1500000) {
+      renderWithMarks(marks);
     } else {
       el.paper.textContent = text;
     }
@@ -329,16 +444,16 @@
     updateStatus();
   }
 
-  function renderWithMarks() {
+  function renderWithMarks(list) {
     var text = S.doc.text;
     var frag = document.createDocumentFragment();
     var pos = 0;
-    S.find.matches.forEach(function (m, i) {
+    (list || visibleMatches()).forEach(function (m, i) {
       if (m.index < pos) return;
       if (m.index > pos) frag.appendChild(document.createTextNode(text.slice(pos, m.index)));
       var mark = document.createElement('mark');
       mark.textContent = text.slice(m.index, m.index + (m.length || 1));
-      if (i === S.find.idx) mark.className = 'current';
+      if ((m.globalIndex == null ? i : m.globalIndex) === S.find.idx) mark.className = 'current';
       frag.appendChild(mark);
       pos = m.index + (m.length || 1);
     });
@@ -441,14 +556,24 @@
   /** 页模式下按整页翻；滚动模式按像素走。 */
   function flipPages(n, smooth) {
     if (!isPaged()) {
-      el.reader.scrollTop = Math.max(0, el.reader.scrollTop + n * el.reader.clientHeight * 0.92);
+      var maxY = el.reader.scrollHeight - el.reader.clientHeight;
+      var next = el.reader.scrollTop + n * el.reader.clientHeight * 0.92;
+      if (isLazy() && !S.lazy.loading) {
+        if (n > 0 && el.reader.scrollTop >= maxY - 2) { loadLazyChapter(S.lazy.index + 1, 0); return; }
+        if (n < 0 && el.reader.scrollTop <= 2) { loadLazyChapter(S.lazy.index - 1, 1); return; }
+      }
+      el.reader.scrollTop = Math.max(0, next);
       onScroll();
       return;
     }
     var target = currentPage() + n;
     var m = pageMetrics();
+    if (isLazy() && !S.lazy.loading) {
+      if (target >= m.pages) { loadLazyChapter(S.lazy.index + 1, 0); return; }
+      if (target < 0) { loadLazyChapter(S.lazy.index - 1, 1); return; }
+    }
     goToPage(target, smooth !== false);
-    if (target >= m.pages) { stopAuto(); toast('已到末尾'); }
+    if (target >= m.pages && !isLazy()) { stopAuto(); toast('已到末尾'); }
     if (target <= 0 && n < 0) { /* 到开头 */ }
   }
 
@@ -479,7 +604,9 @@
     if (!S.doc) return;
     var r = currentRatio();
     S.ratio = r;
-    store.savePosition(S.bookId, { ratio: r, at: Date.now(), name: S.fileName });
+    var pos = { ratio: lazyGlobalRatio(), at: Date.now(), name: S.fileName };
+    if (isLazy()) { pos.lazy = true; pos.chapter = S.doc.lazy.index; pos.local = r; }
+    store.savePosition(S.bookId, pos);
     updateStatus();
   }
 
@@ -499,10 +626,19 @@
     el.stFile.textContent = S.fileName;
     el.stEncoding.textContent = Enc.label(S.doc.encoding) +
       (det ? '（自动判断 ' + Math.round((det.confidence || 0) * 100) + '%）' : '');
-    el.stLines.textContent = st.lines + ' 行 · ' + st.chars + ' 字 · ' + fmtSize(st.bytes);
-    var pct = S.ratio * 100;
+    var pct = lazyGlobalRatio() * 100;
     var line = Doc.lineAtChar(S.doc, Doc.charAtRatio(S.doc, S.ratio)) + 1;
-    var posText = pct.toFixed(1) + '% · 第 ' + line + ' 行';
+    if (isLazy()) {
+      var book = S.lazy.book;
+      el.stLines.textContent = book.chapters.length + ' 章 · ' + fmtSize(book.size) +
+        ' · 当前章 ' + st.lines + ' 行';
+      var ch = book.chapters[S.doc.lazy.index];
+      var posText = pct.toFixed(1) + '% · 第 ' + (S.doc.lazy.index + 1) + ' 章' +
+        (ch ? '（' + ch.title + '）' : '') + ' · 本章第 ' + line + ' 行';
+    } else {
+      el.stLines.textContent = st.lines + ' 行 · ' + st.chars + ' 字 · ' + fmtSize(st.bytes);
+      var posText = pct.toFixed(1) + '% · 第 ' + line + ' 行';
+    }
     if (isPaged()) {
       var pm = pageMetrics();
       posText = '第 ' + (currentPage() + 1) + ' / ' + pm.pages + ' 页 · ' + posText;
@@ -578,20 +714,28 @@
   }
 
   /* ==================================================================== 查找 */
+  function resetFind() {
+    S.find.token++;
+    S.find.matches = [];
+    S.find.idx = -1;
+    S.find.activeChapter = -1;
+    el.findCount.textContent = '—';
+  }
+
   function runFind(query, fromStart) {
     if (!S.doc) { toast('先打开一本书'); return; }
     S.find.query = query;
     if (!query) {
-      S.find.matches = [];
-      S.find.idx = -1;
-      el.findCount.textContent = '—';
+      resetFind();
       render(S.ratio, false);
       return;
     }
     var re = Search.build(query, { wildcard: el.findWild.checked, caseSensitive: el.findCase.checked });
     if (!re) { toast('查找表达式无效'); return; }
-    var res = Search.findAll(S.doc.text, re, 20000);
     S.find.re = re;
+    if (isLazy()) { runLazyFind(re, fromStart); return; }
+    var res = Search.findAll(S.doc.text, re, 20000);
+    resetFind();
     S.find.matches = res.matches;
     S.find.truncated = res.truncated;
     el.findCount.textContent = res.matches.length
@@ -603,12 +747,69 @@
     gotoMatch(S.find.idx);
   }
 
+  /** legado 式逐章搜索：每次只把一章正文交给正则，章间让出主线程，可取消。 */
+  async function runLazyFind(re, fromStart) {
+    var token = ++S.find.token;
+    var book = S.lazy.book;
+    var matches = [], truncated = false;
+    S.find.matches = [];
+    S.find.idx = -1;
+    S.find.activeChapter = -1;
+    el.findCount.textContent = '搜索中…';
+    var currentBytes = lazyGlobalRatio() * book.size;
+    for (var i = 0; i < book.chapters.length; i++) {
+      var doc = await LazyBook.load(book, i, { docOptions: docOptions({ titleDetect: { enabled: false } }) });
+      if (token !== S.find.token) return;
+      var res = Search.findAll(doc.text, re, 20000 - matches.length);
+      for (var k = 0; k < res.matches.length; k++) {
+        matches.push({
+          chapter: i, index: res.matches[k].index, length: res.matches[k].length,
+          ratio: LazyBook.globalRatio(book, i, Doc.ratioAtChar(doc, res.matches[k].index))
+        });
+      }
+      if (res.truncated || matches.length >= 20000) { truncated = true; break; }
+      await new Promise(function (r) { setTimeout(r, 0); });
+    }
+    if (token !== S.find.token) return;
+    S.find.matches = matches;
+    S.find.truncated = truncated;
+    el.findCount.textContent = matches.length
+      ? (matches.length + ' 处' + (truncated ? '（已达上限）' : ''))
+      : '无结果';
+    if (!matches.length) { render(S.ratio, false); return; }
+    if (fromStart) S.find.idx = 0;
+    else {
+      S.find.idx = 0;
+      for (var j = 0; j < matches.length; j++) {
+        if (matches[j].ratio < currentBytes / book.size) continue;
+        S.find.idx = j; break;
+      }
+    }
+    gotoMatch(S.find.idx);
+  }
+
   function gotoMatch(i) {
     if (i < 0 || !S.find.matches.length) return;
     S.find.idx = i;
     var m = S.find.matches[i];
-    var charOffset = m.index;
-    var ratio = Doc.ratioAtChar(S.doc, charOffset);
+    var ratio = Doc.ratioAtChar(S.doc, m.index);
+    if (isLazy()) {
+      S.find.activeChapter = m.chapter;
+      var task = (m.chapter === S.doc.lazy.index) ? Promise.resolve() : loadLazyChapter(m.chapter, 0);
+      task.then(function () {
+        if (!S.doc || !S.doc.lazy || S.doc.lazy.index !== m.chapter) return;
+        renderWithMarks(visibleMatches());
+        layoutPages();
+        requestAnimationFrame(function () {
+          scrollToRatio(Doc.ratioAtChar(S.doc, m.index));
+          var cur = el.paper.querySelector('mark.current');
+          if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center', inline: 'center' });
+          onScroll();
+        });
+      });
+      el.findCount.textContent = (i + 1) + ' / ' + S.find.matches.length + (S.find.truncated ? '+' : '');
+      return;
+    }
     if (S.doc.text.length < 1500000) {
       renderWithMarks();
       layoutPages();
@@ -1225,8 +1426,7 @@
           var c = list[Number(btn.getAttribute('data-i'))];
           if (!c) return;
           closeModal();
-          scrollToRatio(c.ratio);
-          onScroll();
+          gotoGlobalRatio(c.ratio);
         });
       });
     });
@@ -1234,15 +1434,14 @@
 
   function dialogGoto() {
     openModal('跳到百分比',
-      '<label class="row"><span>位置 (0-100)</span><input id="gotoVal" type="number" min="0" max="100" step="0.1" value="' + (S.ratio * 100).toFixed(1) + '"></label>',
+      '<label class="row"><span>位置 (0-100)</span><input id="gotoVal" type="number" min="0" max="100" step="0.1" value="' + (lazyGlobalRatio() * 100).toFixed(1) + '"></label>',
       '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnGoto">跳转</button>',
       function (body, foot) {
         var input = body.querySelector('#gotoVal');
         input.focus(); input.select();
         foot.querySelector('#btnGoto').addEventListener('click', function () {
           var v = Math.max(0, Math.min(100, parseFloat(input.value) || 0)) / 100;
-          scrollToRatio(v);
-          onScroll();
+          gotoGlobalRatio(v);
           closeModal();
         });
         input.addEventListener('keydown', function (e) { if (e.key === 'Enter') foot.querySelector('#btnGoto').click(); });
@@ -1260,8 +1459,8 @@
     openModal('书签', html, '<button class="btn" data-close="1">关闭</button>', function (body) {
       body.querySelectorAll('[data-jump]').forEach(function (b) {
         b.addEventListener('click', function () {
-          scrollToRatio(store.bookmarksOf(S.bookId)[Number(b.dataset.jump)].ratio);
-          onScroll(); closeModal();
+          gotoGlobalRatio(store.bookmarksOf(S.bookId)[Number(b.dataset.jump)].ratio);
+          closeModal();
         });
       });
       body.querySelectorAll('[data-del]').forEach(function (b) {
@@ -1277,14 +1476,14 @@
     if (!S.doc) { toast('先打开一本书'); return; }
     var desc = Doc.contextOf(S.doc, Doc.lineAtChar(S.doc, Doc.charAtRatio(S.doc, S.ratio)), 24);
     openModal('增加书签',
-      '<label class="row"><span>位置</span><input type="text" value="' + (S.ratio * 100).toFixed(1) + '%" disabled></label>' +
+      '<label class="row"><span>位置</span><input type="text" value="' + (lazyGlobalRatio() * 100).toFixed(1) + '%" disabled></label>' +
       '<label class="row"><span>描述</span><input id="bmDesc" type="text" value="' + escapeHtml(desc) + '"></label>',
       '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnBm">增加书签</button>',
       function (body, foot) {
         var input = body.querySelector('#bmDesc');
         input.focus(); input.select();
         foot.querySelector('#btnBm').addEventListener('click', function () {
-          store.addBookmark(S.bookId, { ratio: S.ratio, desc: input.value.trim() || desc, at: Date.now() });
+          store.addBookmark(S.bookId, { ratio: lazyGlobalRatio(), desc: input.value.trim() || desc, at: Date.now() });
           closeModal();
           toast('已加书签');
         });
@@ -1522,6 +1721,10 @@
       '<option value="utf-16le">UTF-16 LE</option><option value="utf-16be">UTF-16 BE</option></select></label>' +
       '<label class="row"><span>内容</span><select id="saveScope">' +
       '<option value="current">当前正文（含排版与修正）</option><option value="source">原始正文（矫正前）</option></select></label>' +
+      (isLazy()
+        ? '<p class="hint">大文件优化模式：全文按需加载，另存为只导出<strong>当前章节</strong>（第 ' +
+          (S.doc.lazy.index + 1) + ' 章：' + escapeHtml(S.doc.lazy.title) + '）。</p>'
+        : '') +
       '<p class="hint">桌面版会打开 Windows 系统保存对话框并按所选编码写文件；浏览器版仅支持 UTF-8 / UTF-16 下载。</p>';
     openModal('另存为', html,
       '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnSaveConfirm">保存</button>',
@@ -1543,11 +1746,13 @@
 
           if (fmt.value === 'epub') {
             if (!Epub) { toast('EPUB 模块未加载'); return; }
-            var chapters = (S.doc.chapters || []).map(function (c, i) {
+            var chapters = isLazy() ? [] : (S.doc.chapters || []).map(function (c, i) {
               var next = (S.doc.chapters[i + 1] || { start: text.length }).start;
               return { title: c.title, text: text.slice(c.start, next).trim() };
             });
-            if (!chapters.length) chapters = [{ title: S.fileName.replace(/\.[^.]+$/, '') || '正文', text: text }];
+            if (!chapters.length) {
+              chapters = [{ title: isLazy() ? (S.doc.lazy.title || '当前章节') : (S.fileName.replace(/\.[^.]+$/, '') || '正文'), text: text }];
+            }
             try {
               var bytes = Epub.write({ title: S.fileName.replace(/\.[^.]+$/, ''), author: '', chapters: chapters });
               downloadBytes(bytes, /\.epub$/i.test(name) ? name : name + '.epub');
@@ -1698,7 +1903,15 @@
     });
 
     el.selEncoding.addEventListener('change', function () {
-      if (!S.doc || !S.doc.bytes) { toast('当前书没有原始字节，无法切换编码'); return; }
+      if (!S.doc) { toast('先打开一本书'); return; }
+      if (isLazy()) {
+        var file = S.lazy.book.file;
+        openLargeFile(file, { encoding: el.selEncoding.value, startRatio: lazyGlobalRatio() }).then(function () {
+          toast('编码切换为 ' + Enc.label(el.selEncoding.value));
+        });
+        return;
+      }
+      if (!S.doc.bytes) { toast('当前书没有原始字节，无法切换编码'); return; }
       rebuildDoc(S.doc.bytes, el.selEncoding.value, { keepRatio: true });
       toast('编码切换为 ' + Enc.label(el.selEncoding.value));
     });
@@ -1842,8 +2055,8 @@
       case 'page-down': flipPages(1, true); return true;
       case 'page-up': flipPages(-1, true); return true;
       case 'page-down-fast': flipPages(2, true); return true;
-      case 'doc-start': scrollToRatio(0); onScroll(); return true;
-      case 'doc-end': scrollToRatio(1); onScroll(); return true;
+      case 'doc-start': gotoGlobalRatio(0); return true;
+      case 'doc-end': gotoGlobalRatio(1); return true;
       case 'stop-auto': stopAuto(); toggleFind(false); return true;
       case 'speed-up': setSpeed(S.settings.autoSpeed + 1); return true;
       case 'speed-down': setSpeed(S.settings.autoSpeed - 1); return true;
@@ -1852,7 +2065,9 @@
       case 'list-file': toggleShelf(true); return true;
       case 'open-clipboard': el.btnPaste.click(); return true;
       case 'close-file':
-        S.doc = null; S.bookId = null; el.paper.textContent = '';
+        S.openToken++;
+        if (S.lazy) LazyBook.close(S.lazy.book);
+        S.lazy = null; S.doc = null; S.bookId = null; el.paper.textContent = '';
         el.empty.hidden = false; updateStatus(); return true;
       case 'save-as': dialogSaveAs(); return true;
       case 'toggle-toc': dialogToc(); return true;

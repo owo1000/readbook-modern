@@ -969,14 +969,26 @@ int APIENTRY wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR cmdLine, int) {
     return 1;
   }
 
+  // 图标在 resources.rc 里以 「1 ICON "app.ico"」 编译进 exe。
+  // 之前窗口类直接用 IDI_APPLICATION，导致标题栏/任务栏显示系统默认图标，
+  // 资源里的多尺寸 ico 完全没被用到。这里按系统要求分别加载大/小图标。
+  HICON hIconBig = reinterpret_cast<HICON>(LoadImageW(
+      inst, MAKEINTRESOURCEW(1), IMAGE_ICON,
+      GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR));
+  HICON hIconSmall = reinterpret_cast<HICON>(LoadImageW(
+      inst, MAKEINTRESOURCEW(1), IMAGE_ICON,
+      GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
+  if (!hIconBig) hIconBig = LoadIcon(nullptr, IDI_APPLICATION);
+  if (!hIconSmall) hIconSmall = hIconBig;
+
   WNDCLASSEXW wc = {sizeof(wc)};
   wc.lpfnWndProc = WndProc;
   wc.hInstance = inst;
   wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
   wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
   wc.lpszClassName = kWindowClass;
-  wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
-  wc.hIconSm = wc.hIcon;
+  wc.hIcon = hIconBig;
+  wc.hIconSm = hIconSmall;
   RegisterClassExW(&wc);
 
   RECT rc = LoadWindowRect();
@@ -985,6 +997,10 @@ int APIENTRY wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR cmdLine, int) {
                            rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top,
                            nullptr, nullptr, inst, nullptr);
   if (!g_hwnd) return 1;
+
+  // 任务栏缩略图/Alt+Tab 用的是窗口的 WM_SETICON，不只看 WNDCLASSEX。
+  SendMessageW(g_hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(hIconBig));
+  SendMessageW(g_hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hIconSmall));
 
   ShowWindow(g_hwnd, SW_SHOW);
   UpdateWindow(g_hwnd);

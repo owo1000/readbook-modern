@@ -377,6 +377,64 @@ async function main() {
     /段首空格/.test(ui.kinds.join('|')) && /智能分段/.test(ui.kinds.join('|')) &&
     ui.iniOk && ui.before === false && ui.after === true, JSON.stringify(ui));
 
+  // 10. 大文件按需加载：legado 式字节偏移目录 + 当前章渲染
+  const largeDoc = await evaluate(`(async () => {
+    const parts = [];
+    for (let i = 1; i <= 20; i++) {
+      parts.push('第' + i + '章 压力测试');
+      parts.push('TOKEN_' + i + ' ' + '这是一段用于验证大文件按需加载的中文正文，包含标点：，。！？；'.repeat(3500));
+    }
+    const s = parts.join('\\n');
+    const file = new File([s], 'big-smoke.txt', { type: 'text/plain' });
+    const input = document.getElementById('fileInput');
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    const t0 = performance.now();
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 300; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const st = document.getElementById('stLines').textContent;
+      if (st.indexOf('章 ·') >= 0 && document.getElementById('paper').textContent.length > 100) {
+        return {
+          ms: Math.round(performance.now() - t0), size: file.size,
+          chapters: parseInt(st, 10), paperLen: document.getElementById('paper').textContent.length,
+          textLen: s.length, st, pos: document.getElementById('stPos').textContent
+        };
+      }
+    }
+    return { timeout: true, size: file.size, st: document.getElementById('stLines').textContent };
+  })()`);
+  check('大文件秒开：只渲染当前章而非全文',
+    !largeDoc.timeout && largeDoc.size > 4 * 1024 * 1024 && largeDoc.chapters >= 6 &&
+    largeDoc.paperLen < largeDoc.textLen / 5 && largeDoc.ms < 8000, JSON.stringify(largeDoc));
+
+  await evaluate(`(() => {
+    const r = document.getElementById('reader');
+    r.scrollTop = r.scrollHeight;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    return true;
+  })()`);
+  await new Promise((r) => setTimeout(r, 600));
+  const nextChapter = await evaluate("document.getElementById('stPos').textContent");
+  check('大文件滚动到底自动进入下一章', /第 2 章/.test(nextChapter), nextChapter);
+
+  await evaluate(`(() => {
+    const bar = document.getElementById('findbar'); bar.hidden = false;
+    const inp = document.getElementById('findInput'); inp.value = 'TOKEN_17';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  let findState = { pos: '', hit: false, marks: 0 };
+  for (let i = 0; i < 100 && !findState.hit; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    findState = await evaluate(`(() => ({
+      pos: document.getElementById('stPos').textContent,
+      hit: document.getElementById('paper').textContent.indexOf('TOKEN_17') >= 0,
+      marks: document.querySelectorAll('#paper mark').length
+    }))()`);
+  }
+  check('大文件逐章搜索并跳到命中章节', findState.hit && findState.marks > 0, JSON.stringify(findState));
+  await evaluate("document.getElementById('findClose').click()");
+
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   try { await cdp(ws, 'Browser.close'); } catch (e) { /* ignore */ }
