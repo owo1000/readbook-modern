@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const LazyBook = require('../js/core/lazybook.js');
 const Chapters = require('../js/core/chapters.js');
 const Enc = require('../js/core/encoding.js');
+const Typography = require('../js/core/typography.js');
 
 function fakeFile(text, name, encoding) {
   const payload = typeof text === 'string' ? Enc.encode(text, encoding || 'utf-8') : text;
@@ -86,4 +87,32 @@ test('行映射支持 UTF-8 / GB18030 / UTF-16LE，字节偏移落在行首', ()
       assert.equal(decoded.slice(0, text.slice(maps.chars[i]).length), text.slice(maps.chars[i]), enc + ' line ' + i);
     }
   }
+});
+
+test('目录指纹覆盖规则集内容：编辑正则后不会命中旧缓存', () => {
+  const cfg = {
+    encoding: 'utf-8',
+    titleDetect: {
+      enabled: true, mode: 'set', activeSet: 'legado-default',
+      sets: JSON.parse(JSON.stringify(Chapters.DEFAULT_RULESETS))
+    }
+  };
+  const before = LazyBook.configSig(cfg);
+  cfg.titleDetect.sets[0].rules[0].pattern = '^自定义标题.*$';
+  assert.notEqual(LazyBook.configSig(cfg), before);
+});
+
+test('invalidate 后重新加载会应用新的排版规则', async () => {
+  const plain = Array.from({ length: 4 }, (_, i) =>
+    '第' + (i + 1) + '章 标题\n' + '正文段落内容，不带段首空格。\n').join('\n');
+  const f = fakeFile(plain, 'invalidate.txt');
+  const book = await LazyBook.open(f, { encoding: 'utf-8', titleDetect: { enabled: false } });
+  const d1 = await LazyBook.load(book, 0, { docOptions: { typography: { enabled: false } } });
+  assert.equal(d1.text.indexOf('\u3000'), -1);
+  LazyBook.invalidate(book);
+  const d2 = await LazyBook.load(book, 0, {
+    docOptions: { typography: { enabled: true, rules: Typography.defaultRules({ typoIndent: 2 }) } }
+  });
+  assert.notEqual(d2, d1);
+  assert.ok(d2.text.indexOf('\u3000') >= 0);
 });

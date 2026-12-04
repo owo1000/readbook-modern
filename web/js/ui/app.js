@@ -263,15 +263,47 @@
   /** 从源文本重建：切设置/改排版/即时改字后，手动修正仍在 S.edits 里叠加。 */
   function rebuildFromSource(ratio) {
     if (!S.doc) return;
-    if (isLazy()) { loadLazyChapter(S.lazy.index, ratio == null ? S.ratio : ratio); return; }
+    if (isLazy()) {
+      // 改字 / 切排版开关都要重跑规则链，不能复用旧章节缓存
+      LazyBook.invalidate(S.lazy.book);
+      loadLazyChapter(S.lazy.index, ratio == null ? S.ratio : ratio);
+      return;
+    }
     S.doc = Doc.create(docOptions({ text: S.doc.sourceText, encoding: S.doc.encoding }));
     render(ratio == null ? S.ratio : ratio, true);
     updateStatus();
   }
 
+  /** 标题识别配置变了就要重扫目录：规则存在 book 里，缓存的文档不会自己更新。 */
   function applySettingsToDoc() {
     if (!S.doc) return;
-    if (isLazy()) { rebuildFromSource(S.ratio); updateTocButton(); return; }
+    if (isLazy()) {
+      var book = S.lazy.book;
+      var cfg = docOptions();
+      var sig = LazyBook.configSig({ titleDetect: cfg.titleDetect, encoding: S.encoding });
+      if (sig === book.configSignature) {
+        rebuildFromSource(S.ratio);
+        updateTocButton();
+        return;
+      }
+      var global = lazyGlobalRatio();
+      var token = ++S.lazy.token;
+      LazyBook.invalidate(book);
+      toast('章节规则已更新，正在重建目录…');
+      LazyBook.open(book.file, { encoding: S.encoding, titleDetect: cfg.titleDetect }).then(function (next) {
+        if (!S.lazy || token !== S.lazy.token) return;
+        S.lazy.book = next;
+        S.lazy.index = 0;
+        var loc = LazyBook.locate(next, global);
+        return loadLazyChapter(loc.index, loc.ratio).then(function () {
+          updateTocButton();
+          toast('目录已按新规则重建（' + next.chapters.length + ' 章）');
+        });
+      }).catch(function (e) {
+        if (token === S.lazy.token) toast('重建目录失败：' + (e && e.message || e));
+      });
+      return;
+    }
     if (!S.doc.bytes) return;
     // 编码没变时从源文本重建，避免丢失 sourceText；编码切换请走 rebuildDoc。
     rebuildFromSource(S.ratio);

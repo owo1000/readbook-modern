@@ -435,6 +435,27 @@ async function main() {
   check('大文件逐章搜索并跳到命中章节', findState.hit && findState.marks > 0, JSON.stringify(findState));
   await evaluate("document.getElementById('findClose').click()");
 
+  // 10b. 大文件已打开后再改设置：旧章节缓存必须失效，标题规则要重建目录
+  await evaluate(`(() => {
+    document.getElementById('btnSettings').click();
+    document.getElementById('setTypoOn').checked = true;
+    document.getElementById('setSegOn').checked = true;
+    document.getElementById('btnSaveSettings').click();
+    return true;
+  })()`);
+  let afterSettings = { pos: '', indented: false, toc: true };
+  for (let i = 0; i < 100 && !/压力测试/.test(afterSettings.pos); i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    afterSettings = await evaluate(`(() => ({
+      pos: document.getElementById('stPos').textContent,
+      indented: document.getElementById('paper').textContent.indexOf('\\u3000') >= 0,
+      toc: document.getElementById('btnToc').hidden
+    }))()`);
+  }
+  check('大文件打开后改设置：排版与标题目录即时重建',
+    /压力测试/.test(afterSettings.pos) && afterSettings.indented && !afterSettings.toc,
+    JSON.stringify(afterSettings));
+
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   try { await cdp(ws, 'Browser.close'); } catch (e) { /* ignore */ }

@@ -101,11 +101,27 @@
     return CACHE_PREFIX + [file.name || '', file.size || 0, file.lastModified || 0, sig].join(':');
   }
 
+  /**
+   * 目录缓存指纹。必须覆盖「实际参与分段的所有规则」：
+   * 用户编辑当前规则集里的正则时（模式不变），旧指纹会导致一直读到旧目录。
+   */
   function configSig(opts) {
     var t = opts.titleDetect || {};
-    return CACHE_VERSION + '|' + (t.enabled ? '1' : '0') + '|' + (t.mode || 'auto') + '|' +
-      (t.activeSet || '') + '|' + (opts.encoding || 'auto') + '|' +
-      JSON.stringify((t.customRules || []).map(function (r) { return r && r.pattern; }));
+    var rules = [];
+    try {
+      rules = Chapters.resolveRules(t).map(function (r) {
+        return [r.kind || 'title', r.pattern, r.flags || 'gm', r.group || 0, r.enable !== false ? 1 : 0];
+      });
+    } catch (e) {
+      rules = (t.customRules || []).map(function (r) { return r && r.pattern; });
+    }
+    return CACHE_VERSION + '|' + JSON.stringify({
+      enabled: !!t.enabled,
+      mode: t.mode || 'auto',
+      activeSet: t.activeSet || '',
+      encoding: opts.encoding || 'auto',
+      rules: rules
+    });
   }
 
   function readCache(file, sig) {
@@ -196,18 +212,21 @@
   async function open(file, opts) {
     if (!file || typeof file.slice !== 'function') throw new Error('需要 File/Blob 对象');
     var o = opts || {};
-    var sig = configSig(o);
     var size = file.size || 0;
 
     var headBytes = new Uint8Array(await file.slice(0, Math.min(size, HEAD_BYTES)).arrayBuffer());
     var det = Enc.detect(headBytes);
     var encoding = (o.encoding && o.encoding !== 'auto') ? o.encoding : det.encoding;
+    // 指纹用「解析后的编码」：'auto' 打开后侧栏已切到实际编码，设置变更时不会误判为规则变化
+    var sig = configSig(Object.assign({}, o, { encoding: encoding }));
     var cached = readCache(file, sig);
     if (cached && (!cached.encoding || cached.encoding === encoding)) {
       return {
         file: file, name: file.name || '未命名', size: size, lastModified: file.lastModified || 0,
         encoding: encoding, detection: det, chapters: cached.chapters,
-        ruleName: cached.ruleName || '缓存目录', fromCache: true, cache: new Map(), pending: new Map()
+        ruleName: cached.ruleName || '缓存目录', fromCache: true, cache: new Map(), pending: new Map(),
+        titleDetectConfig: JSON.parse(JSON.stringify(o.titleDetect || null)),
+        configSignature: sig, generation: 0
       };
     }
 
@@ -265,7 +284,9 @@
       file: file, name: file.name || '未命名', size: size, lastModified: file.lastModified || 0,
       encoding: encoding, detection: det, chapters: unique,
       ruleName: rule ? (rule.name || rule.pattern) : '定长分块', fromCache: false,
-      cache: new Map(), pending: new Map()
+      cache: new Map(), pending: new Map(),
+      titleDetectConfig: JSON.parse(JSON.stringify(o.titleDetect || null)),
+      configSignature: sig, generation: 0
     };
   }
 
@@ -275,6 +296,7 @@
     index = clamp(index | 0, 0, book.chapters.length - 1);
     if (book.cache.has(index)) return book.cache.get(index);
     if (book.pending.has(index)) return book.pending.get(index);
+    var generation = book.generation || 0;
     var p = (async function () {
       var ch = book.chapters[index];
       var bytes = new Uint8Array(await book.file.slice(ch.start, ch.end).arrayBuffer());
@@ -290,17 +312,30 @@
       doc.chapters = book.chapters.map(function (c) {
         return { title: c.title, start: c.start, ratio: c.start / (book.size || 1), level: 1 };
       });
-      book.cache.set(index, doc);
-      while (book.cache.size > MAX_CACHE_CHAPTERS) {
-        var evict = null;
-        book.cache.forEach(function (_v, k) { if (evict === null && k !== index) evict = k; });
-        if (evict === null) break;
-        book.cache.delete(evict);
+      // 设置变更会 invalidate()：旧异步结果不能再回到缓存里
+      if (generation === (book.generation || 0)) {
+        book.cache.set(index, doc);
+        while (book.cache.size > MAX_CACHE_CHAPTERS) {
+          var evict = null;
+          book.cache.forEach(function (_v, k) { if (evict === null && k !== index) evict = k; });
+          if (evict === null) break;
+          book.cache.delete(evict);
+        }
       }
       return doc;
     })();
     book.pending.set(index, p);
-    try { return await p; } finally { book.pending.delete(index); }
+    try { return await p; } finally {
+      if (book.pending.get(index) === p) book.pending.delete(index);
+    }
+  }
+
+  /** 设置变更后丢弃已排版的章节缓存（目录索引仍保留）。 */
+  function invalidate(book) {
+    if (!book) return;
+    book.generation = (book.generation || 0) + 1;
+    book.cache.clear();
+    book.pending.clear();
   }
 
   /** 全局阅读比例 → {index, ratio(章内)} */
@@ -335,6 +370,7 @@
     FALLBACK_BYTES: FALLBACK_BYTES,
     open: open,
     load: load,
+    invalidate: invalidate,
     locate: locate,
     globalRatio: globalRatio,
     close: close,
