@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Linux%20deb-blue.svg)](#快速开始)
 [![Web](https://img.shields.io/badge/web-zero%20dependency-success.svg)](#快速开始)
-[![Tests](https://img.shields.io/badge/tests-68%20unit%20%2B%2034%20browser%20%2B%2012%20exe-brightgreen.svg)](#验证)
+[![Tests](https://img.shields.io/badge/tests-89%20unit%20%2B%2026%20browser%20%2B%2012%20exe-brightgreen.svg)](#验证)
 
 <p align="center">
   <img src="docs/screenshot.png" width="49%" alt="行模式">
@@ -121,10 +121,11 @@ find /tmp/rbcheck -type f | sort
 | **位置与书架** | 自动记住每本书读到哪；书架缓存正文，换设备只需带 exe |
 | **检索** | `Ctrl+F` 查找，支持 `?`/`*` 通配与区分大小写，全篇高亮 + 结果计数 |
 | **书签** | `Ctrl+Q` 加书签（自动带上下文），`Ctrl+B` 列表跳转 |
-| **智能去硬回车** | 按行宽中位数判定"被硬换行截断的段落"并接回去，阈值可调 |
-| **排版矫正** | 顶栏「矫正排版」一键开关：删首尾空格 + 0/1/2 全角空格缩进、汉字结尾段落合并、章节标题（第/数字/自定义前缀）保留段落符、删除数字页码段落、自定义正则重排。规则在「设置 → 排版矫正」里逐项配置 |
+| **智能分段** | 按行宽中位数合并被硬换行截断的段落，并按引号 / 句末标点重新切段；作为规则并入「智能排版矫正」，可与标题识别独立开关 |
+| **智能排版矫正** | 顶栏「矫正排版」一键总开关；设置里是一张从上到下依次执行的有序规则表（每条可单独启停）：清理行首尾空白、段首空格（1/2/无）、删数字页码、删零宽字符 / 字数统计 / 作者署名 / `&lt;usehtml&gt;` 块、引号规整、自定义正则替换、智能分段 |
 | **即时改错字** | 鼠标选中正文即浮出编辑框，所见即所改；`Ctrl+E` 可打开长文本局部编辑。修改与排版矫正分开记录，重排/切设置不会丢失 |
 | **另存为 TXT** | `Ctrl+S` / 顶栏「另存为」：可选 UTF-8（有/无 BOM）、GB18030、Big5、UTF-16 LE/BE；可选保存「当前正文」或「原始正文」。桌面版用系统保存对话框，浏览器版直接下载 |
+| **EPUB 读写** | 直接打开 `.epub` 解析目录与正文；另存为可选导出标准 EPUB2（零第三方依赖，自带 ZIP 读写） |
 | **默认 UTF-8** | 打开 txt 默认按 UTF-8 解码，避免中文 txt 被误判为 GBK；可在设置里改回自动判断，或临时用顶栏编码下拉切换 |
 | **阅读统计** | 每日/累计时长 + 45 分钟休息提醒（原版 `ReadTime.4RB` 插件的现代化） |
 | **原版兼容** | 可导入旧 `ReadBook.ini`（方案 + 阅读参数）与 `Favorites.ini`（历史文件 + 位置，字节偏移自动换算） |
@@ -158,7 +159,7 @@ readbook-modern/
 ├── dist/readbook-modern_1.0.4_all.deb  Linux deb 包（系统 WebKitGTK）
 ├── web/                            网页版
 │   ├── index.html  css/app.css
-│   ├── js/core/                     encoding / theme / doc / search / store / shortcuts（UMD，可在 Node 里测）
+│   ├── js/core/                     encoding / theme / doc / search / store / chapters / resegment / typography / epub / shortcuts（UMD，可在 Node 里测）
 │   ├── js/ui/app.js                 界面与交互
 │   ├── js/data/themes.js            21 套原版外观方案
 │   ├── tests/                       68 项单测
@@ -174,8 +175,8 @@ readbook-modern/
 
 | 层 | 命令 | 结果 |
 |---|---|---|
-| 单元测试 | `cd web && npm test` | **68 / 68** |
-| 浏览器验收 | `cd web && node tools/ui-smoke.js` | **34 / 34** |
+| 单元测试 | `cd web && npm test` | **89 / 89** |
+| 浏览器验收 | `cd web && node tools/ui-smoke.js` | **26 / 26** |
 | 打包版验收 | `node native/probe-exe.js` | **12 / 12** |
 
 细节（含失败过的坑与修法）见 [`docs/05-验证记录.md`](docs/05-验证记录.md)。
@@ -202,12 +203,13 @@ readbook-modern/
 
 ## 代码引用与致谢（Grateful）
 
-本项目的「智能标题识别 / 智能分段 / EPUB 读写」三项能力移植自
+本项目的「智能标题识别 / 智能排版矫正 / 智能分段 / EPUB 读写」四项能力移植自
 **[legado（阅读 3.0）](https://github.com/LegadoTeam/legado)**。这些规则和算法是中文网络小说阅读领域多年沉淀的结果，
 在此向 legado 团队及全体贡献者致以衷心感谢。
 
 | 本项目文件 | legado 上游来源 | 引用内容 |
 |---|---|---|
+| [`web/js/core/typography.js`](web/js/core/typography.js) | [`ContentProcessor.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentProcessor.kt)、[`AppPattern.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/constant/AppPattern.kt)、[`ContentHelp.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentHelp.kt) | 段落首尾空白清理（`processBookParagraphs`）、零宽字符 / 字数统计 / 作者署名 / `<usehtml>` 块的清洗正则（`noWordCountRegex`、`wordCountRegex`、`nameRegex`/`authorRegex`、`useHtmlRegex`）、引号与 `&quot;` 预处理规则 |
 | [`web/js/core/chapters.js`](web/js/core/chapters.js) | [`txtTocRule.json`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/assets/defaultData/txtTocRule.json)、[`TextFile.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/TextFile.kt)、[`ContentProcessor.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentProcessor.kt) | 25 条默认章节标题正则（逐字保留）、`getTocRule()` 自动择优算法、`sameTitleLineMatcher` 的「移除重复标题」规则 |
 | [`web/js/core/resegment.js`](web/js/core/resegment.js) | [`ContentHelp.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/help/book/ContentHelp.kt) | `reSegment` / `findNewLines` 的预处理与后处理正则链、引号状态机与对话切分逻辑 |
 | [`web/js/core/epub.js`](web/js/core/epub.js) | [`EpubFile.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/EpubFile.kt)、[`EpubToc.kt`](https://github.com/LegadoTeam/legado/blob/master/app/src/main/java/io/legado/app/model/localBook/EpubToc.kt)、[`EpubWriter.java`](https://github.com/LegadoTeam/legado/blob/master/modules/book/src/main/java/me/ag2s/epublib/epub/EpubWriter.java)、[`EpubReader.java`](https://github.com/LegadoTeam/legado/blob/master/modules/book/src/main/java/me/ag2s/epublib/epub/EpubReader.java) | EPUB 容器读写流程与 OPF / NCX 生成结构（`mimetype` 必须为首项且不压缩等约定）；上游使用的 `com.positiondev.epublib:epublib-core` 未被引入，本项目为零依赖自行实现 |

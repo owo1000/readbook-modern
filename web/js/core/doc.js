@@ -122,10 +122,14 @@
     var normalized = normalize(text, input);
     var sourceText = normalized;          // 矫正前的文本，设置变更时用它重做
 
-    // 1. legado 排版矫正：段首空格 / 删页码 / 自定义正则 / 智能排版规则
+    // 1. 智能排版矫正：规则链从上到下依次执行（含智能分段，标题行受保护）
     var typoInfo = null;
     if (input.typography && input.typography.enabled && Typography) {
-      typoInfo = Typography.apply(normalized, input.typography);
+      var typoCfg = Object.assign({}, input.typography, {
+        Chapters: Chapters,
+        titleDetect: input.titleDetect
+      });
+      typoInfo = Typography.apply(normalized, typoCfg);
       normalized = typoInfo.text;
     }
     if (input.edits && input.edits.length) normalized = applyEdits(normalized, input.edits);
@@ -141,9 +145,10 @@
       } catch (e) { titleSpans = []; }
     }
 
-    // 3. 智能分段（独立开关）：只对非标题区间重分段，避免把「第X章」切碎
-    var segInfo = null;
-    if (input.smartSegment && input.smartSegment.enabled && Resegment && normalized) {
+    // 3. 智能分段：新规则链已在第 1 步执行；这里只兼容旧的独立开关调用方式
+    var segInfo = (typoInfo && typoInfo.info && typoInfo.info.smartSegment) ? typoInfo.info : null;
+    var useLegacySegment = !(input.typography && input.typography.rules && input.typography.rules.length);
+    if (useLegacySegment && input.smartSegment && input.smartSegment.enabled && Resegment && normalized) {
       try {
         var out = '', cursor = 0;
         var mergedInfo = { hardJoined: 0, resegmented: 0, dropped: 0 };

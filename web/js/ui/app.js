@@ -15,6 +15,7 @@
   var Enc = window.RBEncoding;
   var Theme = window.RBTheme;
   var Doc = window.RBDoc;
+  var Typography = window.RBTypography;
   var Chapters = window.RBChapters;
   var Epub = window.RBEpub;
   var Search = window.RBSearch;
@@ -47,7 +48,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var el = {};
   ['app', 'topbar', 'reader', 'paper', 'empty', 'selEncoding', 'selMode', 'selSize', 'selTheme',
-    'btnOpen', 'btnSaveAs', 'btnPaste', 'btnShelf', 'btnShelfClose', 'btnToc', 'btnAuto', 'btnMouse',
+    'btnOpen', 'btnSaveAs', 'btnPaste', 'btnShelf', 'btnShelfClose', 'btnToc',
+    'tocRail', 'tocRailTrigger', 'tocRailFilter', 'tocRailList',
+    'btnAuto', 'btnMouse',
     'btnFont', 'btnTypo', 'btnFind', 'btnStats', 'btnSettings', 'btnHelp', 'chkAutoHideBar',
     'mouseRail', 'mouseRailMarker', 'mouseRailLabel', 'quickEdit', 'qedCancel', 'qedSave',
     'shelf', 'shelfList', 'shelfFilter', 'shelfMeta', 'stFile', 'stEncoding', 'stLines',
@@ -146,13 +149,8 @@
       },
       typography: {
         enabled: !!S.settings.typographyEnabled,
-        typoIndent: S.settings.typoIndent,
-        typoDropNumericEnding: S.settings.typoDropNumericEnding,
-        typoRegex: S.settings.typoRegex,
-        typoRegexReplace: S.settings.typoRegexReplace,
-        typoRegexFlags: S.settings.typoRegexFlags,
-        typoRulesEnabled: !!S.settings.typoRulesEnabled,
-        typoRules: S.settings.typoRules || []
+        rules: (S.settings.typoRules && S.settings.typoRules.length)
+          ? S.settings.typoRules : Typography.defaultRules(S.settings)
       },
       titleDetect: {
         enabled: !!S.settings.titleDetectEnabled,
@@ -223,6 +221,52 @@
     var list = S.doc && S.doc.chapters ? S.doc.chapters : [];
     var show = !!S.settings.titleDetectEnabled && list.length > 0;
     el.btnToc.hidden = !show;
+    el.tocRail.dataset.dirty = '1';       // 下次悬停时重建章节列表
+    if (el.tocRail.classList.contains('open')) renderTocRail();
+  }
+
+  /** 左侧悬停章节跳转列表：与顶栏「目录」共用 doc.chapters。 */
+  function renderTocRail() {
+    var list = (S.doc && S.doc.chapters) || [];
+    var q = (el.tocRailFilter.value || '').trim().toLowerCase();
+    var items = list.map(function (c, i) { return { c: c, i: i }; })
+      .filter(function (x) { return !q || String(x.c.title || '').toLowerCase().indexOf(q) >= 0; });
+    el.tocRailList.innerHTML = items.length
+      ? items.map(function (x) {
+          return '<button class="toc-rail-item' + (x.c.level > 1 ? ' toc-sub' : '') + '" data-i="' + x.i + '" title="' +
+            escapeHtml(x.c.title || '') + '">' +
+            '<span class="toc-no">' + (x.i + 1) + '</span>' +
+            '<span class="toc-title">' + escapeHtml(x.c.title || ('第 ' + (x.i + 1) + ' 节')) + '</span></button>';
+        }).join('')
+      : '<div class="toc-rail-empty">' +
+        (q ? '没有匹配的章节。' : '当前文档没有章节。请在「设置 → 智能标题识别」中开启识别。') + '</div>';
+    el.tocRailList.querySelectorAll('.toc-rail-item').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var c = list[Number(btn.getAttribute('data-i'))];
+        if (!c) return;
+        closeTocRail(true);
+        scrollToRatio(c.ratio);
+        onScroll();
+      });
+    });
+    el.tocRail.dataset.dirty = '0';
+  }
+
+  var railTimer = 0;
+  function openTocRail() {
+    clearTimeout(railTimer);
+    el.tocRail.classList.add('open');
+    el.tocRailTrigger.classList.add('open');
+    if (el.tocRail.dataset.dirty !== '0') renderTocRail();
+  }
+  function closeTocRail(immediate) {
+    clearTimeout(railTimer);
+    var hide = function () {
+      el.tocRail.classList.remove('open');
+      el.tocRailTrigger.classList.remove('open');
+    };
+    if (immediate) hide();
+    else railTimer = setTimeout(hide, 220);
   }
 
   function openFile(file) {
@@ -701,29 +745,17 @@
       '  <button class="btn" id="btnSystemFont" type="button">系统字体…</button>' +
       '  <button class="btn" id="btnResetFont" type="button">跟随方案</button>' +
       '</div>' +
-      '<h3>legado排版矫正</h3>' +
-      '<p class="hint">原「排版矫正」与 legado 智能分段已合并到此。处理顺序：智能分段 → 段首空格 → 删页码 → 自定义正则 → 智能排版规则 → 智能标题识别。矫正前的文本始终保留，改设置可无损重做；顶栏「矫正排版」是排版矫正总开关。原「章节前缀」已取消，原「智能去硬回车」规则已并入智能分段。</p>' +
-      '<label class="row"><span>排版矫正总开关</span><input id="setTypoOn" type="checkbox"' + (s.typographyEnabled ? ' checked' : '') + '></label>' +
-      '<p class="hint">① 段首空格：删除段落首尾空白，统一补 0 / 1 / 2 个全角空格；标题与空行不缩进。② 数字页码删除：删除整段为数字的页码 / 页眉页脚行。③ 自定义正则：按顺序做一次全局替换，非法正则只跳过、不中断加载。</p>' +
-      '<label class="row"><span>段首空格</span><select id="setTypoIndent">' +
-      '<option value="0">不改动</option><option value="1">1 个全角空格</option><option value="2">2 个全角空格</option></select></label>' +
-      '<label class="row"><span>删数字页码段</span><input id="setTypoDrop" type="checkbox"' + (s.typoDropNumericEnding ? ' checked' : '') + '></label>' +
-      '<label class="row"><span>正则查找</span><input id="setTypoRe" type="text" placeholder="自定义替换（最先执行）" value="' + escapeHtml(s.typoRegex || '') + '"></label>' +
-      '<label class="row"><span>替换为</span><input id="setTypoReTo" type="text" value="' + escapeHtml(s.typoRegexReplace || '') + '"></label>' +
-      '<label class="row"><span>标志</span><input id="setTypoFlags" type="text" value="' + escapeHtml(s.typoRegexFlags || 'g') + '"></label>' +
-      '<h4>智能排版规则</h4>' +
-      '<p class="hint">独立于排版矫正总开关的有序替换规则集（移植 legado 替换规则）。从上到下依次执行，可单独开启 / 关闭。</p>' +
-      '<label class="row"><span>启用智能排版规则</span><input id="setTypoRulesOn" type="checkbox"' + (s.typoRulesEnabled ? ' checked' : '') + '></label>' +
-      '<div class="seg-rules">' +
-      '<div class="seg-rules-head"><strong>替换规则（按顺序）</strong>' +
-      '<button class="btn small" id="btnTypoAddRule" type="button">+ 添加规则</button></div>' +
-      '<div id="typoRuleList" class="seg-rule-list"></div>' +
+      '<h3>智能排版矫正</h3>' +
+      '<label class="row"><span>启用智能排版矫正</span><input id="setTypoOn" type="checkbox"' + (s.typographyEnabled ? ' checked' : '') + '></label>' +
+      '<p class="hint">智能排版正则规则。从上到下依次执行，可单独开启 / 关闭。矫正前的文本始终保留，改设置可无损重做；顶栏「矫正排版」为总开关。</p>' +
+      '<div class="typo-rule-box">' +
+      '<div id="typoRuleList" class="typo-rule-list"></div>' +
+      '<div class="typo-rule-box-foot">' +
+      '  <button class="btn small" id="btnTypoAddRule" type="button">+ 添加替换规则</button>' +
+      '  <button class="btn small" id="btnTypoResetRules" type="button">恢复默认规则</button>' +
       '</div>' +
-      '<h4>智能分段</h4>' +
-      '<p class="hint">legado ContentHelp.reSegment：按引号状态、句末标点与「问说喊唱叫骂道着答」重新切段；原「智能去硬回车」（按行宽中位数合并硬换行）规则已合并进来。它与标题识别互不影响，可只开其一。</p>' +
-      '<label class="row"><span>启用智能分段</span><input id="setSmartSegOn" type="checkbox"' + (s.smartSegmentEnabled ? ' checked' : '') + '></label>' +
-      '<label class="row"><span>硬换行识别误差</span><input id="setTol" type="number" min="0" max="20" value="' + s.tolerance + '"></label>' +
-      '<h4>智能标题识别</h4>' +
+      '</div>' +
+      '<h3>智能标题识别</h3>' +
       '<p class="hint">从 legado 移植的 25 条标题正则与「移除重复标题」处理规则。"自动择优"逐条试匹配挑最合适的一条；"单套"只取当前规则集；"合并"汇总所有启用套。支持自定义正则、多套切换/合并，识别结果生成顶栏「目录」。</p>' +
       '<label class="row"><span>启用智能标题识别</span><input id="setSegOn" type="checkbox"' + (s.titleDetectEnabled ? ' checked' : '') + '></label>' +
       '<label class="row"><span>规则模式</span><select id="setSegMode">' +
@@ -764,7 +796,6 @@
 
     openModal('设置', html, '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnSaveSettings">保存</button>', function (body, foot) {
       body.querySelector('#setDefaultEnc').value = s.defaultEncoding || 'utf-8';
-      body.querySelector('#setTypoIndent').value = String(s.typoIndent || 0);
 
       /* ---------- 智能分段规则集编辑 ---------- */
       var sets = (s.segmentRuleSets && s.segmentRuleSets.length) ? s.segmentRuleSets : Chapters.DEFAULT_RULESETS;
@@ -807,19 +838,41 @@
         renderRules();
       });
 
-      /* ---------- 智能排版规则（有序替换）编辑 ---------- */
-      var draftTypoRules = JSON.parse(JSON.stringify(s.typoRules || []));
+      /* ---------- 智能排版矫正：统一有序规则链 ---------- */
+      var draftTypoRules = JSON.parse(JSON.stringify(
+        (s.typoRules && s.typoRules.length) ? s.typoRules : Typography.defaultRules(s)
+      ));
+      function ruleParams(r) {
+        switch (r.kind || 'replace') {
+          case 'indent':
+            return '<select class="trule-value" title="段首空格">' +
+              '<option value="1"' + (Number(r.value) === 1 ? ' selected' : '') + '>1 个空格</option>' +
+              '<option value="2"' + (Number(r.value) !== 0 && Number(r.value) !== 1 ? ' selected' : '') + '>2 个空格</option>' +
+              '<option value="0"' + (Number(r.value) === 0 ? ' selected' : '') + '>无空格</option></select>';
+          case 'smartSegment':
+            return '<label class="trule-tol-label">误差 <input class="trule-tol" type="number" min="0" max="20" value="' +
+              (Number(r.tolerance) >= 0 ? Number(r.tolerance) : 6) + '"></label>';
+          case 'trimLines': case 'dropPageNumber': case 'dropZeroWidth': case 'dropHtmlBlock':
+          case 'unescapeQuotes': case 'colonQuote': case 'dropWordCount': case 'dropAuthor':
+            return '<span class="trule-note muted">无参数 · legado 规则</span>';
+          default:
+            return '<div class="trule-regex">' +
+              '<input class="trule-pattern" type="text" placeholder="正则查找" value="' + escapeHtml(r.pattern || '') + '">' +
+              '<input class="trule-repl" type="text" placeholder="替换为" value="' + escapeHtml(r.replacement || '') + '">' +
+              '<input class="trule-flags" type="text" title="标志" value="' + escapeHtml(r.flags || 'g') + '"></div>';
+        }
+      }
       function renderTypoRules() {
         var box = body.querySelector('#typoRuleList');
-        box.innerHTML = draftTypoRules.length ? draftTypoRules.map(function (r, i) {
-          return '<div class="seg-rule typo-rule" data-i="' + i + '">' +
-            '<input class="seg-chk" type="checkbox" title="启用"' + (r.enabled !== false ? ' checked' : '') + '>' +
-            '<input class="typo-pattern" type="text" placeholder="正则查找" value="' + escapeHtml(r.pattern || '') + '">' +
-            '<input class="typo-repl" type="text" placeholder="替换为" value="' + escapeHtml(r.replacement || '') + '">' +
-            '<input class="typo-flags" type="text" title="标志" value="' + escapeHtml(r.flags || 'g') + '">' +
-            '<button class="icon typo-del" title="删除">×</button></div>';
-        }).join('') : '<p class="hint muted">还没有替换规则，点「+ 添加规则」新建。</p>';
-        box.querySelectorAll('.typo-del').forEach(function (btn) {
+        box.innerHTML = draftTypoRules.map(function (r, i) {
+          return '<div class="trule" data-i="' + i + '">' +
+            '<input class="trule-chk" type="checkbox" title="启用"' + (r.enabled !== false ? ' checked' : '') + '>' +
+            '<input class="trule-name" type="text" title="规则名" value="' + escapeHtml(r.name || '') + '">' +
+            '<div class="trule-params">' + ruleParams(r) + '</div>' +
+            (r.builtin === false ? '<button class="icon trule-del" title="删除">×</button>' : '<span class="trule-lock muted" title="内置规则">内置</span>') +
+            '</div>';
+        }).join('');
+        box.querySelectorAll('.trule-del').forEach(function (btn) {
           btn.addEventListener('click', function () {
             draftTypoRules.splice(Number(btn.parentNode.getAttribute('data-i')), 1);
             renderTypoRules();
@@ -828,7 +881,12 @@
       }
       renderTypoRules();
       body.querySelector('#btnTypoAddRule').addEventListener('click', function () {
-        draftTypoRules.push({ pattern: '^　+', replacement: '', flags: 'gm', enabled: true });
+        draftTypoRules.push({ id: 'custom-' + Date.now(), name: '自定义替换规则', kind: 'replace',
+          pattern: '^　+', replacement: '', flags: 'gm', enabled: true, builtin: false });
+        renderTypoRules();
+      });
+      body.querySelector('#btnTypoResetRules').addEventListener('click', function () {
+        draftTypoRules = Typography.defaultRules({});
         renderTypoRules();
       });
 
@@ -983,29 +1041,45 @@
         s.fontSizePx = !fsRaw ? 0 : Math.max(8, Math.min(72, fsRaw));
         s.fontBold = g('setFontBold').checked;
         s.fontItalic = g('setFontItalic').checked;
-        s.tolerance = Math.max(0, Math.min(20, parseInt(g('setTol').value, 10) || 0));
         s.restReminderMin = Math.max(1, parseInt(g('setRest').value, 10) || 45);
         s.showStatus = g('setStatus').checked;
         s.defaultEncoding = g('setDefaultEnc').value;
         S.encoding = s.defaultEncoding;
         el.selEncoding.value = S.encoding;
         s.typographyEnabled = g('setTypoOn').checked;
-        s.typoIndent = Math.max(0, Math.min(2, parseInt(g('setTypoIndent').value, 10) || 0));
-        s.typoDropNumericEnding = g('setTypoDrop').checked;
-        s.typoRegex = g('setTypoRe').value;
-        s.typoRegexReplace = g('setTypoReTo').value;
-        s.typoRegexFlags = g('setTypoFlags').value.trim() || 'g';
-        s.typoRulesEnabled = g('setTypoRulesOn').checked;
-        body.querySelectorAll('#typoRuleList .typo-rule').forEach(function (row) {
+        /* 收集统一规则链：DOM 行顺序即执行顺序 */
+        body.querySelectorAll('#typoRuleList .trule').forEach(function (row) {
           var i = Number(row.getAttribute('data-i'));
-          if (!draftTypoRules[i]) return;
-          draftTypoRules[i].enabled = row.querySelector('.seg-chk').checked;
-          draftTypoRules[i].pattern = row.querySelector('.typo-pattern').value;
-          draftTypoRules[i].replacement = row.querySelector('.typo-repl').value;
-          draftTypoRules[i].flags = row.querySelector('.typo-flags').value.trim() || 'g';
+          var r = draftTypoRules[i];
+          if (!r) return;
+          r.enabled = row.querySelector('.trule-chk').checked;
+          r.name = row.querySelector('.trule-name').value.trim() || r.name;
+          var v = row.querySelector('.trule-value');
+          if (v) r.value = Math.max(0, Math.min(2, parseInt(v.value, 10) || 0));
+          var tol = row.querySelector('.trule-tol');
+          if (tol) r.tolerance = Math.max(0, Math.min(20, parseInt(tol.value, 10) || 0));
+          var p = row.querySelector('.trule-pattern');
+          if (p) {
+            r.pattern = p.value;
+            r.replacement = row.querySelector('.trule-repl').value;
+            r.flags = row.querySelector('.trule-flags').value.trim() || 'g';
+          }
         });
-        s.typoRules = draftTypoRules.filter(function (r) { return !!r.pattern; });
-        s.smartSegmentEnabled = g('setSmartSegOn').checked;
+        s.typoRules = draftTypoRules;
+        /* 旧设置键同步一份，便于旧工具与导入导出继续读取 */
+        function enabledRule(kind) {
+          return s.typoRules.filter(function (r) { return r.kind === kind && r.enabled !== false; })[0];
+        }
+        var indentRule = enabledRule('indent'), pageRule = enabledRule('dropPageNumber');
+        var replaceRule = enabledRule('replace'), segRule = enabledRule('smartSegment');
+        s.typoIndent = indentRule ? indentRule.value : 0;
+        s.typoDropNumericEnding = !!pageRule;
+        s.typoRegex = replaceRule ? replaceRule.pattern : '';
+        s.typoRegexReplace = replaceRule ? replaceRule.replacement : '';
+        s.typoRegexFlags = replaceRule ? replaceRule.flags : 'g';
+        s.typoRulesEnabled = s.typoRules.some(function (r) { return r.kind === 'replace' && r.enabled !== false; });
+        s.smartSegmentEnabled = !!segRule;
+        s.tolerance = segRule ? segRule.tolerance : s.tolerance;
         s.titleDetectEnabled = g('setSegOn').checked;
         s.segmentMode = g('setSegMode').value;
         s.segmentActiveSet = g('setSegActive').value;
@@ -1504,7 +1578,7 @@
     store.saveSettings(S.settings);
     el.btnTypo.classList.toggle('on', S.settings.typographyEnabled);
     rebuildFromSource(S.ratio);
-    toast(S.settings.typographyEnabled ? 'legado排版矫正已开启' : 'legado排版矫正已关闭');
+    toast(S.settings.typographyEnabled ? '智能排版矫正已开启' : '智能排版矫正已关闭');
   }
 
   /* ============================================================ 自动隐藏工具栏 */
@@ -1601,6 +1675,14 @@
 
     el.btnToc.addEventListener('click', dialogToc);
     el.btnShelf.addEventListener('click', function () { toggleShelf(); });
+
+    // 左侧章节跳转：鼠标移到左缘滑出，移开后自动收起
+    el.tocRailTrigger.addEventListener('mouseenter', openTocRail);
+    el.tocRail.addEventListener('mouseenter', openTocRail);
+    el.tocRailTrigger.addEventListener('mouseleave', function () { closeTocRail(false); });
+    el.tocRail.addEventListener('mouseleave', function () { closeTocRail(false); });
+    el.tocRail.addEventListener('focusin', openTocRail);
+    el.tocRailFilter.addEventListener('input', renderTocRail);
     el.btnShelfClose.addEventListener('click', function () { toggleShelf(false); });
     el.shelfFilter.addEventListener('input', renderShelf);
     el.shelfList.addEventListener('click', function (e) {
@@ -1853,6 +1935,12 @@
 
   /* ==================================================================== 启动 */
   function boot() {
+    // 旧版 typoRules 只是替换规则数组，升级为统一规则链
+    if (S.settings.typoRules && S.settings.typoRules.length &&
+        S.settings.typoRules.some(function (r) { return !r || !r.kind; })) {
+      S.settings.typoRules = Typography.defaultRules(S.settings);
+      store.saveSettings(S.settings);
+    }
     buildThemes([Theme.customFromIni(S.settings.customThemeIni)]);
     el.selEncoding.innerHTML = Enc.list.map(function (e) {
       return '<option value="' + e + '">' + (e === 'auto' ? '自动判断' : Enc.label(e)) + '</option>';

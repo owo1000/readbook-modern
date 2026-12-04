@@ -348,20 +348,34 @@ async function main() {
   })()`);
   check('EPUB：浏览器内写出并读回', epub.size > 200 && epub.title === '浏览器测试' && /第一章/.test(epub.chapter || ''), JSON.stringify(epub));
 
-  // 9. 设置面板：独立开关、智能排版规则、自定义配色 ini
+  // 9. 设置面板：统一「智能排版矫正」规则链 + 自定义配色 ini
   const ui = await evaluate(`(() => {
     document.getElementById('btnSettings').click();
     const b = document.getElementById('modalBody');
-    const need = ['setTypoOn','setTypoIndent','setTypoRulesOn','typoRuleList','setSmartSegOn','setSegOn','customThemeBox','btnExportThemeIni'];
-    const missing = need.filter(id => !b.querySelector('#' + id));
-    const gone = ['setTypoPrefix','setTypoMerge','setTypoReSegment','setSmart'].filter(id => b.querySelector('#' + id));
+    const need = ['setTypoOn','typoRuleList','btnTypoAddRule','btnTypoResetRules','setSegOn','customThemeBox','btnExportThemeIni','tocRailTrigger','tocRail','tocRailList'];
+    const missing = need.filter(id => !document.getElementById(id) && !b.querySelector('#' + id));
+    const gone = ['setTypoIndent','setTypoRulesOn','setSmartSegOn','setTol','setTypoRe','setTypoDrop'].filter(id => b.querySelector('#' + id));
+    const rows = [...b.querySelectorAll('#typoRuleList .trule')];
+    const kinds = rows.map(r => {
+      const v = r.querySelector('.trule-value');
+      return r.querySelector('.trule-name').value;
+    });
     const T = window.RBTheme;
     const c = T.customFromIni(T.customToIni(T.makeCustom({ text:'#112233', background:'#445566', rule:'#778899' })));
     const iniOk = c.text === '#112233' && c.background === '#445566' && c.rule === '#778899';
+    const trig = document.getElementById('tocRailTrigger');
+    const rail = document.getElementById('tocRail');
+    const before = rail.classList.contains('open');
+    trig.dispatchEvent(new MouseEvent('mouseenter'));
+    const after = rail.classList.contains('open');
+    trig.dispatchEvent(new MouseEvent('mouseleave'));
     document.getElementById('modalRoot').hidden = true;
-    return { missing, gone, iniOk };
+    return { missing, gone, count: rows.length, kinds, iniOk, before, after };
   })()`);
-  check('设置面板：标题识别/智能分段各自独立、章节前缀已移除', ui.missing.length === 0 && ui.gone.length === 0 && ui.iniOk, JSON.stringify(ui));
+  check('设置面板：智能排版矫正统一规则链、左侧章节跳转可用',
+    ui.missing.length === 0 && ui.gone.length === 0 && ui.count >= 11 &&
+    /段首空格/.test(ui.kinds.join('|')) && /智能分段/.test(ui.kinds.join('|')) &&
+    ui.iniOk && ui.before === false && ui.after === true, JSON.stringify(ui));
 
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 

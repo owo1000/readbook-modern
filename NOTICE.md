@@ -44,6 +44,7 @@
 
 | 本项目文件 | 上游来源 | 引用内容 |
 |---|---|---|
+| `web/js/core/typography.js` | `app/src/main/java/io/legado/app/help/book/ContentProcessor.kt`、`app/src/main/java/io/legado/app/constant/AppPattern.kt`、`app/src/main/java/io/legado/app/help/book/ContentHelp.kt` | 段落首尾空白清理、零宽字符 / 字数统计 / 作者署名 / `<usehtml>` 块清洗正则、引号预处理规则 |
 | `web/js/core/chapters.js` | `app/src/main/assets/defaultData/txtTocRule.json`、`app/src/main/java/io/legado/app/model/localBook/TextFile.kt`、`app/src/main/java/io/legado/app/help/book/ContentProcessor.kt` | 25 条默认章节标题正则、自动择优算法、`sameTitleLineMatcher` 去重标题规则 |
 | `web/js/core/resegment.js` | `app/src/main/java/io/legado/app/help/book/ContentHelp.kt` | `reSegment` / `findNewLines` 正则链与引号状态切分逻辑 |
 | `web/js/core/epub.js` | `app/src/main/java/io/legado/app/model/localBook/EpubFile.kt`、`EpubToc.kt`、`modules/book/src/main/java/me/ag2s/epublib/epub/EpubWriter.java`、`EpubReader.java` | EPUB 读写流程与 OPF / NCX 结构约定 |

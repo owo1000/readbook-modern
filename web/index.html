@@ -49,7 +49,7 @@
       <button id="btnAuto" class="btn" title="自动滚屏（Esc 停止，1~9 调速，← → / + - 微调）">自动滚屏</button>
       <button id="btnMouse" class="btn" title="鼠标控制滚屏：鼠标越靠窗口上/下边缘，滚得越快（Ctrl+Shift+M）">鼠标滚屏</button>
       <button id="btnFont" class="btn" title="选择字体（桌面版调用 Windows 原生字体对话框）">字体</button>
-      <button id="btnTypo" class="btn" title="legado排版矫正：开关规则可在设置中逐项调整">矫正排版</button>
+      <button id="btnTypo" class="btn" title="智能排版矫正：规则可在设置中逐项调整">矫正排版</button>
       <button id="btnFind" class="btn" title="查找 (Ctrl+F)">查找</button>
       <button id="btnStats" class="btn" title="阅读统计 (Ctrl+Alt+R)">统计</button>
       <button id="btnSettings" class="btn" title="设置 (Ctrl+Alt+S)">设置</button>
@@ -74,6 +74,16 @@
       <span id="shelfMeta" class="muted"></span>
     </div>
   </aside>
+
+  <!-- 左侧悬停章节跳转：鼠标移到屏幕左缘才滑出 -->
+  <div id="tocRailTrigger" class="toc-rail-trigger" title="鼠标移到这里展开章节跳转"><span>章节</span></div>
+  <nav id="tocRail" class="toc-rail" aria-label="章节跳转">
+    <div class="toc-rail-head">
+      <strong>章节跳转</strong>
+      <input id="tocRailFilter" type="search" placeholder="筛选章节…">
+    </div>
+    <div id="tocRailList" class="toc-rail-list"></div>
+  </nav>
 
   <main id="reader" class="reader">
     <div id="paper" class="paper"></div>

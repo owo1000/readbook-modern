@@ -487,7 +487,7 @@ kbd {
 
 /* ------------------------------------------------------------------ 打印 */
 @media print {
-  .topbar, .statusbar, .shelf, .findbar, .modal-root, .toast, .rest-tip, .mouse-rail { display: none !important; }
+  .topbar, .statusbar, .shelf, .findbar, .modal-root, .toast, .rest-tip, .mouse-rail, .toc-rail-trigger, .toc-rail { display: none !important; }
   .app { display: block; }
   .reader { overflow: visible !important; }
   .paper {
@@ -527,3 +527,64 @@ kbd {
 
 /* 智能排版规则：查找 / 替换 / 标志 */
 .typo-rule { grid-template-columns: 24px 1fr 1fr 44px 26px; }
+
+/* ------------------------------------------------------------------ 智能排版规则列表 */
+.typo-rule-box {
+  border: 1px solid var(--chrome-border); border-radius: 8px;
+  padding: 10px; margin-top: 8px; background: var(--chrome-bg);
+}
+.typo-rule-list { max-height: 46vh; min-height: 220px; overflow: auto; display: grid; gap: 6px; align-content: start; }
+.trule {
+  display: grid; grid-template-columns: 22px minmax(110px, 190px) minmax(0, 1fr) 34px;
+  gap: 7px; align-items: center;
+  padding: 6px 7px; border: 1px solid var(--chrome-border); border-radius: 7px;
+  background: color-mix(in srgb, var(--chrome-bg) 92%, var(--text) 3%);
+}
+.trule input, .trule select {
+  min-width: 0; width: 100%; padding: 4px 6px; font-size: 12px;
+  border: 1px solid var(--chrome-border); border-radius: 5px;
+  background: var(--chrome-bg); color: var(--text);
+}
+.trule-name { font-family: inherit !important; }
+.trule-params { min-width: 0; }
+.trule-regex { display: grid; grid-template-columns: minmax(90px, 1.2fr) minmax(70px, 1fr) 42px; gap: 5px; }
+.trule-regex input { font-family: ui-monospace, Consolas, monospace; }
+.trule-tol-label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--chrome-muted); white-space: nowrap; }
+.trule-tol-label input { width: 62px !important; }
+.trule-note { font-size: 11.5px; }
+.trule-lock { font-size: 11px; text-align: center; }
+.typo-rule-box-foot { display: flex; gap: 8px; margin-top: 9px; border-top: 1px dashed var(--chrome-border); padding-top: 9px; }
+
+/* ------------------------------------------------------------------ 左侧悬停章节跳转 */
+.toc-rail-trigger {
+  position: fixed; left: 0; top: 38%; width: 16px; height: 150px; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--chrome-border); border-left: 0; border-radius: 0 9px 9px 0;
+  background: var(--chrome-bg); color: var(--chrome-muted); cursor: pointer;
+  box-shadow: 2px 0 8px color-mix(in srgb, var(--text) 12%, transparent);
+  transition: color .15s, background .15s;
+}
+.toc-rail-trigger:hover, .toc-rail-trigger.open { color: var(--accent); background: var(--accent-soft); }
+.toc-rail-trigger span { writing-mode: vertical-rl; letter-spacing: 3px; font-size: 12px; }
+.toc-rail {
+  position: fixed; left: 0; top: 38%; z-index: 31;
+  width: 268px; max-width: 78vw; height: min(62vh, 560px);
+  display: flex; flex-direction: column;
+  border: 1px solid var(--chrome-border); border-left: 0; border-radius: 0 10px 10px 0;
+  background: var(--chrome-bg); color: var(--text);
+  box-shadow: 6px 0 22px color-mix(in srgb, var(--text) 18%, transparent);
+  transform: translateX(-102%); transition: transform .18s ease;
+}
+.toc-rail.open { transform: translateX(0); }
+.toc-rail-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 11px; border-bottom: 1px solid var(--chrome-border); font-size: 13px; }
+.toc-rail-head input { flex: 1; min-width: 0; margin-left: 8px; padding: 4px 7px; font-size: 12px; border: 1px solid var(--chrome-border); border-radius: 6px; background: var(--chrome-bg); color: var(--text); }
+.toc-rail-list { flex: 1; min-height: 0; overflow: auto; padding: 6px; display: grid; gap: 2px; align-content: start; }
+.toc-rail-item {
+  display: flex; gap: 7px; align-items: baseline; width: 100%; text-align: left;
+  padding: 6px 8px; border: 0; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--text); background: transparent;
+}
+.toc-rail-item:hover { background: var(--accent-soft); }
+.toc-rail-item .toc-no { min-width: 24px; }
+.toc-rail-item .toc-title { flex: 1; }
+.toc-rail-empty { padding: 16px 12px; font-size: 12px; line-height: 1.7; color: var(--chrome-muted); }

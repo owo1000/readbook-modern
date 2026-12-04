@@ -24,6 +24,6 @@ SOFTWARE.
 
 注意：上面的 MIT 许可只覆盖本仓库**自己写的代码与文档**。
 它不覆盖 ReadBook 1.5 原作者（余民 / YuMin）的著作权，也不覆盖 Microsoft WebView2 的授权条款。
-`web/js/core/chapters.js`、`web/js/core/resegment.js`、`web/js/core/epub.js` 移植自
+`web/js/core/chapters.js`、`web/js/core/resegment.js`、`web/js/core/typography.js`、`web/js/core/epub.js` 移植自
 legado（https://github.com/LegadoTeam/legado，GPL-3.0），这几部分遵循上游 GPL-3.0 许可。
 详见 NOTICE.md 与 README 的「代码引用与致谢」章节。
