@@ -401,6 +401,7 @@
     return LazyBook.open(file, {
       encoding: o.encoding || S.encoding,
       titleDetect: cfg.titleDetect,
+      force: !!o.rebuildToc,
       onProgress: function (p) {
         if (token !== S.openToken) return;
         el.stFile.textContent = file.name + '（索引 ' + Math.round(p.scanned / (p.total || 1) * 100) + '%）';
@@ -496,6 +497,8 @@
     S.encoding = encoding;
     el.selEncoding.value = encoding;
     render(keep || 0, opts && opts.keepRatio);
+    // 新编码会改变标题识别结果，目录必须跟着重建（按钮显隐 + 侧栏列表）
+    updateTocButton();
   }
 
   function openBytes(bytes, name, encoding) {
@@ -2480,14 +2483,16 @@
       if (!S.doc) { toast('先打开一本书'); return; }
       if (isLazy()) {
         var file = S.lazy.book.file;
-        openLargeFile(file, { encoding: el.selEncoding.value, startRatio: lazyGlobalRatio() }).then(function () {
-          toast('编码切换为 ' + Enc.label(el.selEncoding.value));
+        var start = lazyGlobalRatio();
+        // 切编码后强制重扫目录，不能沿用旧编码下生成的章节索引
+        openLargeFile(file, { encoding: el.selEncoding.value, startRatio: start, rebuildToc: true }).then(function () {
+          toast('编码切换为 ' + Enc.label(el.selEncoding.value) + (S.lazy && S.doc ? '，目录已重建' : ''));
         });
         return;
       }
       if (!S.doc.bytes) { toast('当前书没有原始字节，无法切换编码'); return; }
-      rebuildDoc(S.doc.bytes, el.selEncoding.value, { keepRatio: true });
-      toast('编码切换为 ' + Enc.label(el.selEncoding.value));
+      rebuildDoc(S.doc.bytes, el.selEncoding.value, { keepRatio: true, rebuildToc: true });
+      toast('编码切换为 ' + Enc.label(el.selEncoding.value) + '，目录已重建');
     });
 
     el.selMode.addEventListener('change', function () {

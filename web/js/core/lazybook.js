@@ -250,7 +250,8 @@
     var encoding = (o.encoding && o.encoding !== 'auto') ? o.encoding : det.encoding;
     // 指纹用「解析后的编码」：'auto' 打开后侧栏已切到实际编码，设置变更时不会误判为规则变化
     var sig = configSig(Object.assign({}, o, { encoding: encoding }));
-    var cached = readCache(file, sig);
+    // 手动切换编码时必须真正重扫：即使命中同指纹的旧缓存，也要按新编码重新识别标题
+    var cached = o.force ? null : readCache(file, sig);
     if (cached && (!cached.encoding || cached.encoding === encoding)) {
       return {
         file: file, name: file.name || '未命名', size: size, lastModified: file.lastModified || 0,
