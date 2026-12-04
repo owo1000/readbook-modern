@@ -14,6 +14,7 @@
  *   dropAuthor      删除作者署名行（legado AppPattern.nameRegex / authorRegex）
  *   replace         自定义正则查找 / 替换 / 标志
  *   smartSegment    智能分段：legado 重分段 + 原版硬换行合并（标题行受保护）
+ *   dropEmptyLines  去除空段落：连续空行折叠成单个分段换行（独立于智能分段）
  *
  * 来源：https://github.com/LegadoTeam/legado（GPL-3.0，详见根目录 NOTICE.md）
  * 纯函数、无 DOM 依赖，可在 Node 中单测。
@@ -38,7 +39,8 @@
     { id: 'dropWordCount', name: '删除字数统计行（legado）', kind: 'dropWordCount', enabled: false, builtin: true },
     { id: 'dropAuthor', name: '删除作者署名行（legado）', kind: 'dropAuthor', enabled: false, builtin: true },
     { id: 'replace', name: '自定义正则替换', kind: 'replace', pattern: '', replacement: '', flags: 'g', enabled: false, builtin: true },
-    { id: 'smartSegment', name: '智能分段（legado 重分段 + 硬换行合并）', kind: 'smartSegment', tolerance: 6, enabled: false, builtin: true }
+    { id: 'smartSegment', name: '智能分段（legado 重分段 + 硬换行合并）', kind: 'smartSegment', tolerance: 6, enabled: false, builtin: true },
+    { id: 'dropEmptyLines', name: '去除空段落', kind: 'dropEmptyLines', enabled: true, builtin: true }
   ];
 
   function cloneRules(list) {
@@ -266,6 +268,9 @@
         }
         case 'smartSegment':
           if (Resegment) out = smartSegment(out, rule, c, info);
+          break;
+        case 'dropEmptyLines':
+          if (Resegment) out = Resegment.dropEmptyLines(out);
           break;
         default:
           break;

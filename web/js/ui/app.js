@@ -39,6 +39,7 @@
     edits: [],                 // 选中文字即时改字：{from,to,nth}，重排版时无损叠加
     ratio: 0,
     lazy: null,                // 大文件/EPUB 模式：{book, index, token}；只渲染当前章
+    stream: null,              // 滚动模式下的章节流式窗口：{book, token, sections:{index:{el,doc}}}
     epubMeta: null,            // 当前 EPUB 的 title/author/description/cover（内存态）
     epubBook: null,            // 当前 EPUB 的 archive / 图片索引（按需解压）
     epubImages: {},            // 图片 id → {src, bytes, mime}，渲染时生成 blob URL
@@ -189,6 +190,157 @@
    */
   function isLazy() { return !!(S.lazy && S.doc && S.doc.lazy); }
 
+  /* ------------------------------------------------------- 滚动模式章节流式窗口
+   * 相邻章节先排版并接进 DOM，滚到边界时只是「进入下一段」，不再整页替换/瞬移。
+   * 只保留当前章与前后各一章，窗口外的节点随滚动回收。
+   */
+  var STREAM_TOKEN = 0;
+
+  function isStreaming() {
+    return !!(S.stream && S.lazy && S.stream.book === S.lazy.book &&
+      S.doc && S.doc.lazy && !isPaged());
+  }
+
+  /** 章内只保护本章标题这一行，避免段落重拍把标题和第一段合并。 */
+  function chapterTitleDetect(index) {
+    var book = S.lazy.book;
+    var title = ((book && book.chapters[index]) || {}).title || '';
+    return title ? {
+      enabled: true,
+      manualRule: {
+        pattern: '^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\u3000]*$',
+        flags: 'gm'
+      }
+    } : { enabled: false };
+  }
+
+  function streamSection(index) {
+    return (S.stream && S.stream.sections[index]) || null;
+  }
+
+  function displayTarget() {
+    var sec = streamSection(S.lazy ? S.lazy.index : -1);
+    return sec ? sec.el : el.paper;
+  }
+
+  function sectionTop(index) {
+    var sec = streamSection(index);
+    return sec ? sec.el.offsetTop : 0;
+  }
+
+  function sectionRatio(index) {
+    var sec = streamSection(index);
+    if (!sec) return S.ratio || 0;
+    var usable = Math.max(1, sec.el.offsetHeight - el.reader.clientHeight);
+    return Math.max(0, Math.min(1, (el.reader.scrollTop - sec.el.offsetTop) / usable));
+  }
+
+  function createStreamSection(index, doc) {
+    var node = document.createElement('section');
+    node.className = 'rb-chapter-stream';
+    node.setAttribute('data-chapter', String(index));
+    var sec = { index: index, doc: doc, el: node };
+    fillDisplay(node, doc.text, doc, []);
+    return sec;
+  }
+
+  function insertStreamSection(index, sec) {
+    var st = S.stream;
+    if (!st || st.sections[index]) return;
+    var keys = Object.keys(st.sections).map(Number);
+    if (!keys.length) {
+      el.paper.appendChild(sec.el);
+    } else {
+      var lo = Math.min.apply(null, keys), hi = Math.max.apply(null, keys);
+      if (index < lo) {
+        el.paper.insertBefore(sec.el, st.sections[lo].el);
+        // 顶部插入不能带着视线一起跳：补偿 scrollTop，当前画面保持原位
+        el.reader.scrollTop += sec.el.offsetHeight;
+      } else if (index > hi) {
+        el.paper.appendChild(sec.el);
+      } else {
+        return;   // 跨章跳转由 buildStream 重建，这里不接受有空洞的索引
+      }
+    }
+    st.sections[index] = sec;
+  }
+
+  function pruneStream() {
+    var st = S.stream;
+    if (!st || !S.lazy) return;
+    var idx = S.lazy.index;
+    Object.keys(st.sections).map(Number).forEach(function (i) {
+      if (Math.abs(i - idx) <= 1) return;
+      var sec = st.sections[i], h = sec.el.offsetHeight;
+      if (i < idx) el.reader.scrollTop = Math.max(0, el.reader.scrollTop - h);
+      if (sec.el.parentNode) sec.el.parentNode.removeChild(sec.el);
+      delete st.sections[i];
+    });
+  }
+
+  /** 视口顶边进入相邻章节时切换「当前章」，不需要任何跳转动作。 */
+  function syncStreamActive() {
+    if (!isStreaming()) return;
+    var st = S.stream, anchor = el.reader.scrollTop + 2, found = null;
+    Object.keys(st.sections).forEach(function (k) {
+      var i = Number(k), sec = st.sections[i], top = sec.el.offsetTop;
+      if (anchor >= top && anchor < top + sec.el.offsetHeight) found = i;
+    });
+    if (found == null || found === S.lazy.index) return;
+    S.lazy.index = found;
+    S.doc = st.sections[found].doc;
+    S.lazy.autoFlipGuard = Date.now() + 400;
+    updateTocButton();
+    ensureAdjacentChapters();
+  }
+
+  /** 预排版前后各一章并接进 DOM；加载结果按 token 作废，避免旧任务污染窗口。 */
+  function ensureAdjacentChapters() {
+    if (!isStreaming()) return Promise.resolve();
+    var st = S.stream, token = st.token, book = st.book, idx = S.lazy.index;
+    var want = [idx - 1, idx + 1].filter(function (i) {
+      return i >= 0 && i < book.chapters.length && !st.sections[i];
+    });
+    if (!want.length) { pruneStream(); return Promise.resolve(); }
+    return Promise.all(want.map(function (i) {
+      return LazyBook.load(book, i, {
+        docOptions: docOptions({ titleDetect: chapterTitleDetect(i) })
+      }).then(function (doc) {
+        if (token !== st.token || S.stream !== st || st.sections[i]) return null;
+        var ready = (S.epubBook && Epub) ? loadEpubImages(Epub.imageIds(doc.text), book) : Promise.resolve();
+        return ready.then(function () {
+          if (token !== st.token || S.stream !== st || st.sections[i]) return null;
+          insertStreamSection(i, createStreamSection(i, doc));
+          return doc;
+        });
+      });
+    })).then(function () {
+      if (S.stream !== st || token !== st.token) return;
+      syncStreamActive();
+      pruneStream();
+    });
+  }
+
+  function buildStream(index, localRatio) {
+    if (!S.lazy) return Promise.resolve(null);
+    var book = S.lazy.book, token = ++STREAM_TOKEN;
+    S.stream = { book: book, token: token, sections: {} };
+    el.paper.textContent = '';
+    return loadLazyChapter(index, localRatio, 'flow').then(function (doc) {
+      if (!doc || !S.stream || S.stream.token !== token) return null;
+      var sec = createStreamSection(S.lazy.index, doc);
+      S.stream.sections[S.lazy.index] = sec;
+      el.paper.appendChild(sec.el);
+      render(S.ratio, true);
+      updateTocButton();
+      // render 的恢复位置 rAF 排在前面，之后再预取邻居，避免补偿错位
+      requestAnimationFrame(function () {
+        if (S.stream && S.stream.token === token) ensureAdjacentChapters();
+      });
+      return doc;
+    });
+  }
+
   function lazyGlobalRatio() {
     return isLazy() ? LazyBook.globalRatio(S.lazy.book, S.doc.lazy.index, S.ratio) : S.ratio;
   }
@@ -201,23 +353,16 @@
     loadLazyChapter(loc.index, localRatio == null ? loc.ratio : localRatio);
   }
 
-  function loadLazyChapter(index, localRatio) {
+  function loadLazyChapter(index, localRatio, mode) {
     if (!S.lazy) return Promise.resolve(null);
     var book = S.lazy.book;
     index = Math.max(0, Math.min(book.chapters.length - 1, index | 0));
+    // 滚动模式用连续章节窗口；mode='flow' 是窗口内部预取，不重建整个 DOM
+    if (!isPaged() && mode !== 'flow') return buildStream(index, localRatio);
     var token = ++S.lazy.token;
     S.lazy.loading = true;
-    // 章内只保护「本章标题」这一行：段落重拍才不会把标题和第一段合并。
-    var title = (book.chapters[index] || {}).title || '';
-    var td = title ? {
-      enabled: true,
-      manualRule: {
-        pattern: '^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\u3000]*$',
-        flags: 'gm'
-      }
-    } : { enabled: false };
     return LazyBook.load(book, index, {
-      docOptions: docOptions({ titleDetect: td }),
+      docOptions: docOptions({ titleDetect: chapterTitleDetect(index) }),
       edits: S.edits
     }).then(function (doc) {
       if (token === S.lazy.token) S.lazy.loading = false;
@@ -232,7 +377,7 @@
       // 不在这里清空查找结果：逐章搜索跳命中时先切章再高亮
       return ready.then(function () {
         if (token !== S.lazy.token || S.lazy.book !== book) return null;
-        render(S.ratio, true);
+        if (mode !== 'flow') render(S.ratio, true);
         updateTocButton();
         updateStatus();
         return doc;
@@ -247,7 +392,7 @@
   function openLargeFile(file, opts) {
     var o = opts || {};
     var token = ++S.openToken;
-    S.lazy = null;
+    S.lazy = null; S.stream = null;
     clearEpubState();
     resetFind();
     toast('大文件优化：正在建立章节索引（只扫描目录，不载入全文）…', 4000);
@@ -354,7 +499,7 @@
 
   function openBytes(bytes, name, encoding) {
     S.openToken++;
-    S.lazy = null;
+    S.lazy = null; S.stream = null;
     clearEpubState();
     var enc = encoding || S.encoding || 'auto';
     S.fileName = name || '未命名';
@@ -467,7 +612,7 @@
    */
   function openEpub(bytes, file) {
     var token = ++S.openToken;
-    S.lazy = null;
+    S.lazy = null; S.stream = null;
     clearEpubState();
     resetFind();
     toast('正在解析 EPUB（目录与封面）…', 2500);
@@ -537,7 +682,7 @@
   /** 打开已解析好的文本（剪贴板等）：与 openBytes 共用书架与位置逻辑。 */
   function openParsedText(text, bytes, name, encoding, meta) {
     S.openToken++;
-    S.lazy = null;
+    S.lazy = null; S.stream = null;
     S.epubMeta = meta ? {
       title: meta.title || name || '', author: meta.author || '',
       description: meta.description || '', cover: meta.cover || null
@@ -574,15 +719,15 @@
   }
 
   /** 已识别的章节标题集合（大文件模式下 doc.chapters 的 title 同样可用）。 */
-  function chapterTitleSet() {
-    var set = new Set();
-    var list = (S.doc && S.doc.chapters) || [];
+  function chapterTitleSet(doc) {
+    var d = doc || S.doc, set = new Set();
+    var list = (d && d.chapters) || [];
     list.forEach(function (c) {
       if (!c || !c.title) return;
       set.add(String(c.title).replace(/^[\s\u3000]+|[\s\u3000]+$/g, ''));
     });
-    if (S.doc && S.doc.lazy && S.doc.lazy.title) {
-      set.add(String(S.doc.lazy.title).replace(/^[\s\u3000]+|[\s\u3000]+$/g, ''));
+    if (d && d.lazy && d.lazy.title) {
+      set.add(String(d.lazy.title).replace(/^[\s\u3000]+|[\s\u3000]+$/g, ''));
     }
     return set;
   }
@@ -591,12 +736,12 @@
    * 把正文追加到 frag。标题居中时只包一层 span，换行仍在 textContent 里，
    * 所以 Doc 的字符偏移、查找高亮和阅读比例都不会错位。
    */
-  function appendPlainDisplayText(frag, text) {
-    if (!S.settings.centerChapterTitles || !S.doc || !text) {
+  function appendPlainDisplayText(frag, text, doc) {
+    if (!S.settings.centerChapterTitles || !doc || !text) {
       if (text) frag.appendChild(document.createTextNode(text));
       return;
     }
-    var titles = chapterTitleSet();
+    var titles = chapterTitleSet(doc);
     if (!titles.size) { frag.appendChild(document.createTextNode(text)); return; }
     var pos = 0, nl = text.indexOf('\n');
     while (nl >= 0) {
@@ -627,15 +772,16 @@
   }
 
   /** 图片/目录链接占位符 → <img>/<a>；其余正文仍按纯文本追加，字符偏移保持一致。 */
-  function appendDisplayText(frag, text) {
+  function appendDisplayText(frag, text, doc) {
+    doc = doc || S.doc;
     if (!S.epubBook || !Epub || !text ||
         (text.indexOf('\uE000') < 0 && text.indexOf('\uE002') < 0)) {
-      appendPlainDisplayText(frag, text);
+      appendPlainDisplayText(frag, text, doc);
       return;
     }
     var re = /\uE000[\uE110-\uE119]+\uE001|\uE002[\uE120-\uE129]+\uE003/g, pos = 0, m;
     while ((m = re.exec(text)) !== null) {
-      if (m.index > pos) appendPlainDisplayText(frag, text.slice(pos, m.index));
+      if (m.index > pos) appendPlainDisplayText(frag, text.slice(pos, m.index), doc);
       if (m[0].charCodeAt(0) === 0xE002) {
         // 目录链接：占位符后面的整行文字作为可点击标签
         var idx = Epub.linkIndex(m[0]);
@@ -662,44 +808,42 @@
         pos = re.lastIndex;
       }
     }
-    if (pos < text.length) appendPlainDisplayText(frag, text.slice(pos));
+    if (pos < text.length) appendPlainDisplayText(frag, text.slice(pos), doc);
+  }
+
+  /** 把文本写进指定容器：流式模式下只重写当前章节点，不动相邻章节。 */
+  function fillDisplay(target, text, doc, marks) {
+    var frag = document.createDocumentFragment(), pos = 0;
+    if (marks && marks.length && text.length < 1500000) {
+      marks.forEach(function (m, i) {
+        if (m.index < pos) return;
+        if (m.index > pos) appendDisplayText(frag, text.slice(pos, m.index), doc);
+        var mark = document.createElement('mark');
+        mark.textContent = text.slice(m.index, m.index + (m.length || 1));
+        if ((m.globalIndex == null ? i : m.globalIndex) === S.find.idx) mark.className = 'current';
+        frag.appendChild(mark);
+        pos = m.index + (m.length || 1);
+      });
+      if (pos < text.length) appendDisplayText(frag, text.slice(pos), doc);
+    } else {
+      appendDisplayText(frag, text, doc);
+    }
+    target.textContent = '';
+    target.appendChild(frag);
   }
 
   function render(ratio, jump) {
     if (!S.doc) return;
     // 正文一旦可渲染，首页引导层就不能再显示（任何格式都适用）
     el.empty.hidden = true;
-    var text = S.doc.text;
-    var marks = visibleMatches();
-    if (marks.length && text.length < 1500000) {
-      renderWithMarks(marks);
-    } else {
-      var frag = document.createDocumentFragment();
-      appendDisplayText(frag, text);
-      el.paper.textContent = '';
-      el.paper.appendChild(frag);
-    }
+    fillDisplay(displayTarget(), S.doc.text, S.doc, visibleMatches());
     layoutPages();
     if (jump) requestAnimationFrame(function () { scrollToRatio(ratio); updateStatus(); });
     updateStatus();
   }
 
   function renderWithMarks(list) {
-    var text = S.doc.text;
-    var frag = document.createDocumentFragment();
-    var pos = 0;
-    (list || visibleMatches()).forEach(function (m, i) {
-      if (m.index < pos) return;
-      if (m.index > pos) appendDisplayText(frag, text.slice(pos, m.index));
-      var mark = document.createElement('mark');
-      mark.textContent = text.slice(m.index, m.index + (m.length || 1));
-      if ((m.globalIndex == null ? i : m.globalIndex) === S.find.idx) mark.className = 'current';
-      frag.appendChild(mark);
-      pos = m.index + (m.length || 1);
-    });
-    if (pos < text.length) appendDisplayText(frag, text.slice(pos));
-    el.paper.textContent = '';
-    el.paper.appendChild(frag);
+    fillDisplay(displayTarget(), S.doc.text, S.doc, list || visibleMatches());
   }
 
   /* ================= 分页几何（页模式 / 双页模式） =================
@@ -777,6 +921,7 @@
   function currentRatio() {
     if (!S.doc) return 0;
     if (isPaged()) return ratioOfPage(currentPage());
+    if (isStreaming()) return sectionRatio(S.lazy.index);
     var maxY = el.reader.scrollHeight - el.reader.clientHeight;
     return maxY > 0 ? Math.min(1, el.reader.scrollTop / maxY) : 0;
   }
@@ -788,6 +933,15 @@
       goToPage(m.pages > 1 ? Math.round(r * (m.pages - 1)) : 0, false);
       return;
     }
+    if (isStreaming()) {
+      var sec = streamSection(S.lazy.index);
+      if (sec) {
+        var usable = Math.max(1, sec.el.offsetHeight - el.reader.clientHeight);
+        el.reader.scrollTop = sec.el.offsetTop + usable * r;
+        S.ratio = r;
+        return;
+      }
+    }
     var maxY = el.reader.scrollHeight - el.reader.clientHeight;
     el.reader.scrollTop = maxY * r;
     S.ratio = r;
@@ -798,7 +952,8 @@
     if (!isPaged()) {
       var maxY = el.reader.scrollHeight - el.reader.clientHeight;
       var next = el.reader.scrollTop + n * el.reader.clientHeight * 0.92;
-      if (isLazy() && !S.lazy.loading) {
+      // 流式窗口里相邻章节已在 DOM 中，直接滚过去即可，不做整章替换
+      if (!isStreaming() && isLazy() && !S.lazy.loading) {
         if (n > 0 && el.reader.scrollTop >= maxY - 2) { loadLazyChapter(S.lazy.index + 1, 0); return; }
         if (n < 0 && el.reader.scrollTop <= 2) { loadLazyChapter(S.lazy.index - 1, 1); return; }
       }
@@ -842,6 +997,17 @@
 
   function onScroll() {
     if (!S.doc) return;
+    if (isStreaming()) {
+      // 相邻章节常驻 DOM：滚动只切换当前章标记 + 补齐窗口，不搬运视线
+      syncStreamActive();
+      S.ratio = sectionRatio(S.lazy.index);
+      var sp = { ratio: lazyGlobalRatio(), at: Date.now(), name: S.fileName,
+        lazy: true, chapter: S.lazy.index, local: S.ratio };
+      store.savePosition(S.bookId, sp);
+      updateStatus();
+      ensureAdjacentChapters();
+      return;
+    }
     var r = currentRatio();
     S.ratio = r;
     var pos = { ratio: lazyGlobalRatio(), at: Date.now(), name: S.fileName };
@@ -1308,6 +1474,7 @@
               (Number(r.tolerance) >= 0 ? Number(r.tolerance) : 6) + '"></label>';
           case 'trimLines': case 'dropPageNumber': case 'dropZeroWidth': case 'dropHtmlBlock':
           case 'unescapeQuotes': case 'colonQuote': case 'dropWordCount': case 'dropAuthor':
+          case 'dropEmptyLines':
             return '<span class="trule-note muted">无参数 · legado 规则</span>';
           default:
             return '<div class="trule-regex">' +
@@ -2326,7 +2493,9 @@
       S.settings.viewMode = el.selMode.value;
       store.saveSettings(S.settings);
       applyTheme();
-      render(S.ratio, true);
+      // 流式窗口只属于滚动模式；切换排版模式必须按新几何重建
+      if (isLazy()) { S.stream = null; loadLazyChapter(S.lazy.index, S.ratio); }
+      else render(S.ratio, true);
     });
 
     el.selSize.addEventListener('change', function () {
@@ -2482,7 +2651,7 @@
         S.openToken++;
         if (S.lazy) LazyBook.close(S.lazy.book);
         clearEpubState();
-        S.lazy = null; S.doc = null; S.bookId = null; S.epubMeta = null;
+        S.lazy = null; S.stream = null; S.doc = null; S.bookId = null; S.epubMeta = null;
         el.btnCover.hidden = true; el.paper.textContent = '';
         el.empty.hidden = false; updateStatus(); return true;
       case 'save-as': dialogSaveAs(); return true;
@@ -2502,7 +2671,9 @@
         var i = order.indexOf(S.settings.viewMode);
         S.settings.viewMode = order[(i + 1) % order.length];
         store.saveSettings(S.settings);
-        applyTheme(); render(S.ratio, true);
+        applyTheme();
+        if (isLazy()) { S.stream = null; loadLazyChapter(S.lazy.index, S.ratio); }
+        else render(S.ratio, true);
         toast('模式：' + ({ scroll: '行模式', page: '页模式', double: '双页模式' })[S.settings.viewMode]);
         return true;
       }
@@ -2570,6 +2741,18 @@
     if (S.settings.typoRules && S.settings.typoRules.length &&
         S.settings.typoRules.some(function (r) { return !r || !r.kind; })) {
       S.settings.typoRules = Typography.defaultRules(S.settings);
+      store.saveSettings(S.settings);
+    }
+    // 老配置没有独立的「去除空段落」规则，补到智能分段之后；不想用可自行关掉
+    if (S.settings.typoRules && S.settings.typoRules.length &&
+        !S.settings.typoRules.some(function (r) { return r && r.kind === 'dropEmptyLines'; })) {
+      var segAt = -1;
+      S.settings.typoRules.forEach(function (r, i) {
+        if (r && r.kind === 'smartSegment') segAt = i;
+      });
+      var emptyRule = { id: 'dropEmptyLines', name: '去除空段落', kind: 'dropEmptyLines', enabled: true, builtin: true };
+      if (segAt >= 0) S.settings.typoRules.splice(segAt + 1, 0, emptyRule);
+      else S.settings.typoRules.push(emptyRule);
       store.saveSettings(S.settings);
     }
     buildThemes([Theme.customFromIni(S.settings.customThemeIni)]);

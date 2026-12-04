@@ -274,13 +274,18 @@
 
     var out = reSegment(pre, o.chapterName || '');
     if (out !== pre) info.resegmented = 1;
-    out = out.replace(/(?:\r\n|\n\r|\r|\n){2,}/g, '\n');
     return { text: out, info: info };
+  }
+
+  /** 独立规则：把连续空行折叠成单个分段换行，兼容 \n / \r / \r\n / \n\r。 */
+  function dropEmptyLines(text) {
+    return String(text == null ? '' : text).replace(/(?:\r\n|\n\r|\r|\n){2,}/g, '\n');
   }
 
   return {
     reSegment: reSegment,
     smartSegment: smartSegment,
+    dropEmptyLines: dropEmptyLines,
     joinHardWrapped: joinHardWrapped,
     medianLineLength: medianLineLength,
     findNewLines: findNewLines,

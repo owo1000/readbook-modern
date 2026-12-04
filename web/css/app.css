@@ -270,6 +270,9 @@ body {
 
 /* 章节标题居中：只改显示，换行与字符仍保留在 textContent 里，
    保证阅读位置 / 查找偏移与 S.doc.text 严格一致。 */
+/* 滚动模式下相邻章节连续排版：边界不替换 DOM，阅读视线自然流过 */
+.rb-chapter-stream { display: block; }
+
 .paper .rb-chapter-title {
   display: block;
   text-align: center;
