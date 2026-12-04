@@ -7,11 +7,11 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./encoding.js'), require('./typography.js'));
+    module.exports = factory(require('./encoding.js'), require('./typography.js'), require('./chapters.js'));
   } else {
-    root.RBDoc = factory(root.RBEncoding, root.RBTypography);
+    root.RBDoc = factory(root.RBEncoding, root.RBTypography, root.RBChapters);
   }
-})(typeof self !== 'undefined' ? self : this, function (Enc, Typography) {
+})(typeof self !== 'undefined' ? self : this, function (Enc, Typography, Chapters) {
   'use strict';
 
   var SENTENCE_END = /[。！？…；：，、）》」』”’!?;:,.)\]}>~\-—]$/;
@@ -127,6 +127,15 @@
       normalized = typoInfo.text;
     }
     if (input.edits && input.edits.length) normalized = applyEdits(normalized, input.edits);
+
+    // 智能分段：标题识别 + 章节切分（基于最终正文的字符偏移，与行索引无关）
+    var segmentation = null;
+    if (input.segmentation && input.segmentation.enabled && Chapters && normalized) {
+      try {
+        segmentation = Chapters.split(normalized, input.segmentation);
+      } catch (e) { segmentation = null; }
+    }
+
     var originalLines = splitLines(normalized);
     var lines = input.smartJoin ? smartJoin(originalLines.lines, { tolerance: input.tolerance }) : originalLines.lines;
 
@@ -141,7 +150,9 @@
       totalChars: normalized.length,
       size: input.bytes ? input.bytes.length : sourceText.length,
       smartJoined: !!input.smartJoin,
-      typography: typoInfo
+      typography: typoInfo,
+      segmentation: segmentation,
+      chapters: segmentation ? Chapters.toc(segmentation.segments, normalized.length) : []
     };
     rebuildIndex(model);
     return model;

@@ -15,6 +15,8 @@
   var Enc = window.RBEncoding;
   var Theme = window.RBTheme;
   var Doc = window.RBDoc;
+  var Chapters = window.RBChapters;
+  var Epub = window.RBEpub;
   var Search = window.RBSearch;
   var StoreApi = window.RBStore;
   var Keys = window.RBKeys;
@@ -45,7 +47,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var el = {};
   ['app', 'topbar', 'reader', 'paper', 'empty', 'selEncoding', 'selMode', 'selSize', 'selTheme',
-    'btnOpen', 'btnSaveAs', 'btnPaste', 'btnShelf', 'btnShelfClose', 'btnAuto', 'btnMouse',
+    'btnOpen', 'btnSaveAs', 'btnPaste', 'btnShelf', 'btnShelfClose', 'btnToc', 'btnAuto', 'btnMouse',
     'btnFont', 'btnTypo', 'btnFind', 'btnStats', 'btnSettings', 'btnHelp', 'chkAutoHideBar',
     'mouseRail', 'mouseRailMarker', 'mouseRailLabel', 'quickEdit', 'qedCancel', 'qedSave',
     'shelf', 'shelfList', 'shelfFilter', 'shelfMeta', 'stFile', 'stEncoding', 'stLines',
@@ -146,7 +148,15 @@
         typoDropNumericEnding: S.settings.typoDropNumericEnding,
         typoRegex: S.settings.typoRegex,
         typoRegexReplace: S.settings.typoRegexReplace,
-        typoRegexFlags: S.settings.typoRegexFlags
+        typoRegexFlags: S.settings.typoRegexFlags,
+        typoReSegment: S.settings.typoReSegment,
+        typoRules: S.settings.typoRules || []
+      },
+      segmentation: {
+        enabled: !!S.settings.segmentEnabled,
+        mode: S.settings.segmentMode || 'auto',
+        sets: (S.settings.segmentRuleSets && S.settings.segmentRuleSets.length) ? S.settings.segmentRuleSets : Chapters.DEFAULT_RULESETS,
+        activeSet: S.settings.segmentActiveSet || 'legado-default'
       },
       edits: S.edits
     };
@@ -166,6 +176,7 @@
     if (!S.doc || !S.doc.bytes) return;
     // 编码没变时从源文本重建，避免丢失 sourceText；编码切换请走 rebuildDoc。
     rebuildFromSource(S.ratio);
+    updateTocButton();
   }
 
   function rebuildDoc(bytes, encoding, opts) {
@@ -202,13 +213,28 @@
       if (bytes.length <= 3 * 1024 * 1024) store.saveBookContent(S.bookId, S.doc.text);
       renderShelf();
     }
+    updateTocButton();
     toast('已打开 ' + S.fileName + '（' + Enc.label(S.doc.encoding) + '，' + st.lines + ' 行）');
+  }
+
+  function updateTocButton() {
+    var list = S.doc && S.doc.chapters ? S.doc.chapters : [];
+    var show = !!S.settings.segmentEnabled && list.length > 0;
+    el.btnToc.hidden = !show;
   }
 
   function openFile(file) {
     var reader = new FileReader();
     reader.onload = function () {
       var bytes = new Uint8Array(reader.result);
+      if (/\.epub$/i.test(file.name || '')) {
+        if (!Epub) { toast('EPUB 模块未加载'); return; }
+        Epub.read(bytes).then(function (book) {
+          openParsedText(book.text, bytes, file.name, 'utf-8', book.meta);
+          toast('已打开 EPUB：' + (book.meta && book.meta.title || file.name) + '（' + book.chapters.length + ' 章）');
+        }).catch(function (e) { toast('读取 EPUB 失败：' + (e && e.message || e)); });
+        return;
+      }
       var det = Enc.detect(bytes);
       S.ratio = 0;
       openBytes(bytes, file.name, S.encoding);   // 默认按设置里的编码（默认 UTF-8）打开
@@ -218,6 +244,30 @@
     };
     reader.onerror = function () { toast('读取文件失败'); };
     reader.readAsArrayBuffer(file);
+  }
+
+  /** 打开已解析好的文本（EPUB / 剪贴板等）：与 openBytes 共用书架与位置逻辑。 */
+  function openParsedText(text, bytes, name, encoding, meta) {
+    S.fileName = name || '未命名';
+    S.bookId = 'book:' + S.fileName + ':' + bytes.length;
+    S.edits = [];
+    S.doc = Doc.create(docOptions({ text: text, bytes: bytes, encoding: encoding || 'utf-8' }));
+    S.encoding = encoding || 'utf-8';
+    el.selEncoding.value = S.encoding;
+    el.empty.hidden = true;
+    var st = Doc.stats(S.doc);
+    var pos = store.position(S.bookId);
+    S.ratio = pos ? pos.ratio : 0;
+    render(S.ratio, true);
+    if (st.chars > 0) {
+      store.addBook({
+        id: S.bookId, name: S.fileName, size: bytes.length, chars: st.chars, lines: st.lines,
+        encoding: S.doc.encoding, format: (meta ? 'epub' : 'txt'), at: Date.now()
+      });
+      if (bytes.length <= 3 * 1024 * 1024) store.saveBookContent(S.bookId, S.doc.text);
+      renderShelf();
+    }
+    updateTocButton();
   }
 
   function render(ratio, jump) {
@@ -662,6 +712,19 @@
       '<label class="row"><span>正则查找</span><input id="setTypoRe" type="text" placeholder="最先执行的自定义替换" value="' + escapeHtml(s.typoRegex || '') + '"></label>' +
       '<label class="row"><span>替换为</span><input id="setTypoReTo" type="text" value="' + escapeHtml(s.typoRegexReplace || '') + '"></label>' +
       '<label class="row"><span>标志</span><input id="setTypoFlags" type="text" value="' + escapeHtml(s.typoRegexFlags || 'g') + '"></label>' +
+      '<label class="row"><span>智能重分段（legado）</span><input id="setTypoReSegment" type="checkbox"' + (s.typoReSegment ? ' checked' : '') + '></label>' +
+      '<h3>智能分段（标题识别 / 章节目录）</h3>' +
+      '<p class="hint">从 legado 移植的 25 条标题正则规则。"自动择优"会逐条试匹配并挑最合适的一条；"单套"只取当前规则集；"合并"把启用的规则集汇总。支持自定义正则与多套规则切换。</p>' +
+      '<label class="row"><span>启用智能分段</span><input id="setSegOn" type="checkbox"' + (s.segmentEnabled ? ' checked' : '') + '></label>' +
+      '<label class="row"><span>规则模式</span><select id="setSegMode">' +
+      '<option value="auto">自动择优（推荐）</option><option value="set">单套切换</option><option value="merge">合并所有启用套</option></select></label>' +
+      '<label class="row"><span>当前规则集</span><select id="setSegActive"></select></label>' +
+      '<div class="seg-rules">' +
+      '<div class="seg-rules-head"><strong>当前规则集内的标题正则</strong>' +
+      '<button class="btn small" id="btnSegAddRule" type="button">+ 添加规则</button></div>' +
+      '<div id="segRuleList" class="seg-rule-list"></div>' +
+      '</div>' +
+      '<p class="hint">提示：JS 正则不支持变长后行断言，自定义规则请用 ^ 行首锚定；标题需独占一行。内置规则已做等价改写。</p>' +
       '<h3>阅读方案</h3>' +
       '<div class="theme-grid">' +
       S.themes.map(function (t, i) {
@@ -682,6 +745,47 @@
     openModal('设置', html, '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnSaveSettings">保存</button>', function (body, foot) {
       body.querySelector('#setDefaultEnc').value = s.defaultEncoding || 'utf-8';
       body.querySelector('#setTypoIndent').value = String(s.typoIndent || 0);
+
+      /* ---------- 智能分段规则集编辑 ---------- */
+      var sets = (s.segmentRuleSets && s.segmentRuleSets.length) ? s.segmentRuleSets : Chapters.DEFAULT_RULESETS;
+      var activeSel = body.querySelector('#setSegActive');
+      body.querySelector('#setSegMode').value = s.segmentMode || 'auto';
+      activeSel.innerHTML = sets.map(function (set) {
+        return '<option value="' + escapeHtml(set.id) + '">' + escapeHtml(set.name) +
+          '（' + (set.rules || []).length + ' 条）</option>';
+      }).join('');
+      activeSel.value = s.segmentActiveSet || sets[0].id;
+      var draftSets = JSON.parse(JSON.stringify(sets));
+
+      function currentSet() {
+        return draftSets.filter(function (x) { return x.id === activeSel.value; })[0] || draftSets[0];
+      }
+      function renderRules() {
+        var box = body.querySelector('#segRuleList');
+        var rules = (currentSet() && currentSet().rules) || [];
+        box.innerHTML = rules.length ? rules.map(function (r, i) {
+          return '<div class="seg-rule" data-i="' + i + '">' +
+            '<input class="seg-chk" type="checkbox" title="启用"' + (r.enable !== false ? ' checked' : '') + '>' +
+            '<input class="seg-name" type="text" placeholder="规则名" value="' + escapeHtml(r.name || '') + '">' +
+            '<input class="seg-pattern" type="text" placeholder="正则表达式" value="' + escapeHtml(r.pattern || '') + '">' +
+            '<input class="seg-group" type="number" min="0" max="9" title="捕获组" value="' + (r.group || 0) + '">' +
+            '<button class="icon seg-del" title="删除">×</button></div>';
+        }).join('') : '<p class="hint muted">当前规则集没有自定义规则（内置集使用 legado 默认规则）。</p>';
+        box.querySelectorAll('.seg-del').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var i = Number(btn.parentNode.getAttribute('data-i'));
+            currentSet().rules.splice(i, 1); renderRules();
+          });
+        });
+      }
+      renderRules();
+      activeSel.addEventListener('change', renderRules);
+      body.querySelector('#btnSegAddRule').addEventListener('click', function () {
+        var set = currentSet();
+        set.rules = set.rules || [];
+        set.rules.push({ id: Date.now(), name: '自定义规则', pattern: '^第\\d+章', flags: 'gm', group: 0, enable: true });
+        renderRules();
+      });
 
       /* 设置面板内嵌字体选择器：列表 + 实时预览 + 原生系统字体对话框 */
       var fontFace = body.querySelector('#setFontFace'),
@@ -782,6 +886,23 @@
         s.typoRegex = g('setTypoRe').value;
         s.typoRegexReplace = g('setTypoReTo').value;
         s.typoRegexFlags = g('setTypoFlags').value.trim() || 'g';
+        s.typoReSegment = g('setTypoReSegment').checked;
+        s.segmentEnabled = g('setSegOn').checked;
+        s.segmentMode = g('setSegMode').value;
+        s.segmentActiveSet = g('setSegActive').value;
+        // 从编辑器收集规则（内置集也允许修改，改动后整体存为用户规则集）
+        body.querySelectorAll('#segRuleList .seg-rule').forEach(function (row) {
+          var set = draftSets.filter(function (x) { return x.id === activeSel.value; })[0];
+          var rules = set && set.rules;
+          if (!rules) return;
+          var i = Number(row.getAttribute('data-i'));
+          if (!rules[i]) return;
+          rules[i].enable = row.querySelector('.seg-chk').checked;
+          rules[i].name = row.querySelector('.seg-name').value.trim();
+          rules[i].pattern = row.querySelector('.seg-pattern').value;
+          rules[i].group = Math.max(0, parseInt(row.querySelector('.seg-group').value, 10) || 0);
+        });
+        s.segmentRuleSets = draftSets;
         el.btnTypo.classList.toggle('on', !!s.typographyEnabled);
         store.saveSettings(s);
         el.statusbar.style.display = s.showStatus ? '' : 'none';
@@ -883,6 +1004,35 @@
       html += '<h3>' + k + '</h3>' + table(g[k]);
     });
     openModal('帮助与快捷键', html);
+  }
+
+  /** 章节目录：来自智能分段的字符偏移，点击直接按比例跳转。 */
+  function dialogToc() {
+    if (!S.doc || !S.doc.chapters || !S.doc.chapters.length) {
+      toast('当前文档没有章节，请在设置里开启智能分段');
+      return;
+    }
+    var list = S.doc.chapters;
+    var html = '<p class="hint">共 ' + list.length + ' 章 · 规则：' +
+      escapeHtml((S.doc.segmentation && S.doc.segmentation.ruleName) || '—') +
+      '。点击跳转，滚动后按 Esc 或 × 关闭。</p>' +
+      '<div class="toc-list">' + list.map(function (c, i) {
+        return '<button class="toc-item' + (c.level > 1 ? ' toc-sub' : '') + '" data-i="' + i + '">' +
+          '<span class="toc-no">' + (i + 1) + '</span>' +
+          '<span class="toc-title">' + escapeHtml(c.title || ('第 ' + (i + 1) + ' 节')) + '</span>' +
+          '<span class="toc-pct">' + (c.ratio * 100).toFixed(1) + '%</span></button>';
+      }).join('') + '</div>';
+    openModal('章节目录', html, '<button class="btn" data-close="1">关闭</button>', function (body) {
+      body.querySelectorAll('.toc-item').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var c = list[Number(btn.getAttribute('data-i'))];
+          if (!c) return;
+          closeModal();
+          scrollToRatio(c.ratio);
+          onScroll();
+        });
+      });
+    });
   }
 
   function dialogGoto() {
@@ -1166,7 +1316,9 @@
   function dialogSaveAs() {
     if (!S.doc) { toast('先打开一本书'); return; }
     var base = (S.fileName || 'readbook').replace(/\.[^.]+$/, '');
-    var html = '<label class="row"><span>文件名</span><input id="saveName" type="text" value="' + escapeHtml(base + '.txt') + '"></label>' +
+    var html = '<label class="row"><span>格式</span><select id="saveFormat">' +
+      '<option value="txt">TXT 纯文本</option><option value="epub">EPUB 电子书</option></select></label>' +
+      '<label class="row"><span>文件名</span><input id="saveName" type="text" value="' + escapeHtml(base + '.txt') + '"></label>' +
       '<label class="row"><span>编码</span><select id="saveEnc">' +
       '<option value="utf-8">UTF-8（无 BOM）</option><option value="utf-8-bom">UTF-8（带 BOM）</option>' +
       '<option value="gb18030">GB18030 / GBK / GB2312</option><option value="big5">Big5</option>' +
@@ -1174,14 +1326,41 @@
       '<label class="row"><span>内容</span><select id="saveScope">' +
       '<option value="current">当前正文（含排版与修正）</option><option value="source">原始正文（矫正前）</option></select></label>' +
       '<p class="hint">桌面版会打开 Windows 系统保存对话框并按所选编码写文件；浏览器版仅支持 UTF-8 / UTF-16 下载。</p>';
-    openModal('另存为 TXT', html,
+    openModal('另存为', html,
       '<button class="btn" data-close="1">取消</button><button class="btn primary" id="btnSaveConfirm">保存</button>',
       function (body, foot) {
+        var fmt = body.querySelector('#saveFormat');
+        fmt.addEventListener('change', function () {
+          var isEpub = fmt.value === 'epub';
+          body.querySelector('#saveEnc').disabled = isEpub;
+          body.querySelector('#saveScope').disabled = isEpub;
+          if (isEpub && /\.txt$/i.test(body.querySelector('#saveName').value)) {
+            body.querySelector('#saveName').value = base + '.epub';
+          } else if (!isEpub && /\.epub$/i.test(body.querySelector('#saveName').value)) {
+            body.querySelector('#saveName').value = base + '.txt';
+          }
+        });
         foot.querySelector('#btnSaveConfirm').addEventListener('click', function () {
           var name = body.querySelector('#saveName').value.trim() || (base + '.txt');
+          var text = body.querySelector('#saveScope').value === 'source' ? S.doc.sourceText : S.doc.text;
+
+          if (fmt.value === 'epub') {
+            if (!Epub) { toast('EPUB 模块未加载'); return; }
+            var chapters = (S.doc.chapters || []).map(function (c, i) {
+              var next = (S.doc.chapters[i + 1] || { start: text.length }).start;
+              return { title: c.title, text: text.slice(c.start, next).trim() };
+            });
+            if (!chapters.length) chapters = [{ title: S.fileName.replace(/\.[^.]+$/, '') || '正文', text: text }];
+            try {
+              var bytes = Epub.write({ title: S.fileName.replace(/\.[^.]+$/, ''), author: '', chapters: chapters });
+              downloadBytes(bytes, /\.epub$/i.test(name) ? name : name + '.epub');
+              closeModal(); toast('已下载 EPUB');
+            } catch (e) { toast('导出 EPUB 失败：' + (e && e.message || e)); }
+            return;
+          }
+
           var v = body.querySelector('#saveEnc').value;
           var enc = v.replace('-bom', ''), bom = /-bom$/.test(v);
-          var text = body.querySelector('#saveScope').value === 'source' ? S.doc.sourceText : S.doc.text;
           if (Native && Native.isNative()) {
             Native.saveFile({ name: name, encoding: enc, bom: bom, text: text }).then(function (r) {
               if (!r || !r.ok) { toast('保存失败：' + ((r && r.error) || '未知错误')); return; }
@@ -1297,6 +1476,7 @@
       }).catch(function () { toast('读取剪贴板被拒绝'); });
     });
 
+    el.btnToc.addEventListener('click', dialogToc);
     el.btnShelf.addEventListener('click', function () { toggleShelf(); });
     el.btnShelfClose.addEventListener('click', function () { toggleShelf(false); });
     el.shelfFilter.addEventListener('input', renderShelf);
@@ -1470,6 +1650,7 @@
         S.doc = null; S.bookId = null; el.paper.textContent = '';
         el.empty.hidden = false; updateStatus(); return true;
       case 'save-as': dialogSaveAs(); return true;
+      case 'toggle-toc': dialogToc(); return true;
       case 'choose-font': dialogFont(); return true;
       case 'toggle-mouse-scroll': setMouseScroll(!S.mouse.on); return true;
       case 'find': toggleFind(true); return true;

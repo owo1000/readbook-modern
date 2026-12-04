@@ -45,7 +45,14 @@
     typoDropNumericEnding: false, // 删除纯数字/段尾独立数字段落
     typoRegex: '',              // 自定义正则：查找
     typoRegexReplace: '',       // 自定义正则：替换
-    typoRegexFlags: 'g'         // 自定义正则：标志
+    typoRegexFlags: 'g',        // 自定义正则：标志
+    typoReSegment: false,       // legado 智能重分段（引号/对话/句末标点）
+    // ---- 智能分段（标题识别 + 章节切分）----
+    segmentEnabled: false,      // 总开关：识别标题并形成章节目录
+    segmentMode: 'auto',        // auto=自动择优 | set=当前规则集 | merge=多集合并
+    segmentRuleSets: [],        // [{id,name,enabled,rules:[{id,name,pattern,flags,group,enable}]}]
+    segmentActiveSet: 'legado-default',
+    segmentShowToc: true        // 顶栏显示「目录」按钮
   };
 
   function createStore(backend) {

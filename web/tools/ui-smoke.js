@@ -330,6 +330,24 @@ async function main() {
   const pos = await evaluate("Object.keys(JSON.parse(localStorage.getItem('rbmod:positions') || '{}')).length");
   check('阅读位置被记录', pos >= 1, 'positions=' + pos);
 
+  // 8. 新增模块：标题规则识别 + EPUB 往返（均在真实浏览器内执行）
+  const seg = await evaluate(`(() => {
+    const C = window.RBChapters;
+    const LONG = '　　'.repeat(1) + '这是一段很长的正文内容，人物登场情节展开，每一句话都在推进叙事，直到这一章结束。读者会在这里停留很久，章节间隔远超一千字。';
+    const text = ['　第一章 楔子', LONG + LONG, '　第二章 启程', LONG + LONG, '　第三章 归途', LONG + LONG].join('\\n');
+    const r = C.split(text, {});
+    return { count: C.toc(r.segments, text.length).length, titles: C.toc(r.segments, text.length).map(x => x.title) };
+  })()`);
+  check('智能分段：浏览器内识别章节标题', seg.count >= 3 && seg.titles.some(t => t.indexOf('第二章') >= 0), JSON.stringify(seg));
+
+  const epub = await evaluate(`(async () => {
+    const E = window.RBEpub;
+    const bytes = E.write({ title: '浏览器测试', author: 'A', chapters: [{ title: '第一章', text: '正文内容。' }] });
+    const book = await E.read(bytes);
+    return { size: bytes.length, title: book.meta.title, chapter: book.chapters[0] && book.chapters[0].title };
+  })()`);
+  check('EPUB：浏览器内写出并读回', epub.size > 200 && epub.title === '浏览器测试' && /第一章/.test(epub.chapter || ''), JSON.stringify(epub));
+
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   try { await cdp(ws, 'Browser.close'); } catch (e) { /* ignore */ }

@@ -12,9 +12,12 @@
  * 纯函数、无 DOM 依赖，可在 Node 中单测。
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.RBTypography = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./resegment.js'));
+  } else {
+    root.RBTypography = factory(root.RBResegment);
+  }
+})(typeof self !== 'undefined' ? self : this, function (Resegment) {
   'use strict';
 
   var IDEOGRAPHIC_SPACE = '\u3000';
@@ -64,8 +67,17 @@
    */
   function apply(text, cfg) {
     var c = cfg || {};
-    var info = { merged: 0, indented: 0, chapters: 0, dropped: 0, regex: 0 };
+    var info = { merged: 0, indented: 0, chapters: 0, dropped: 0, regex: 0, resegmented: 0, rules: 0 };
     var lines = String(text == null ? '' : text).split(/\r\n|\r|\n/);
+
+    // 0. legado 智能重分段：引号/对话/句末标点重新切段
+    if (c.typoReSegment && Resegment) {
+      var rs = Resegment.reSegment(lines.join('\n'), '');
+      if (rs && rs !== lines.join('\n')) {
+        lines = rs.split(/\r\n|\r|\n/);
+        info.resegmented = 1;
+      }
+    }
 
     // 4. 先删数字页码段（避免它们被合并进正文）
     if (c.typoDropNumericEnding) {
@@ -121,6 +133,18 @@
         out = out.replace(re, c.typoRegexReplace || '');
         info.regex = 1;
       }
+    }
+
+    // 6. legado 风格有序替换规则集：每条 {pattern, replacement, flags, enabled}
+    if (c.typoRules && c.typoRules.length) {
+      c.typoRules.forEach(function (rule) {
+        if (!rule || rule.enabled === false || !rule.pattern) return;
+        var r = safeRegExp(rule.pattern, rule.flags || 'g');
+        if (!r) return;
+        var before = out;
+        out = out.replace(r, rule.replacement || '');
+        if (out !== before) info.rules++;
+      });
     }
     return { text: out, info: info };
   }

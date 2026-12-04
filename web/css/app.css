@@ -501,3 +501,26 @@ kbd {
   .paper { padding: 24px 18px 40vh; }
   .shelf { width: 220px; }
 }
+
+/* ------------------------------------------------------------------ 章节目录 */
+.toc-list { max-height: 55vh; overflow: auto; display: grid; gap: 4px; }
+.toc-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 7px 10px; text-align: left; cursor: pointer;
+  color: var(--text); background: var(--chrome-bg);
+  border: 1px solid var(--chrome-border); border-radius: 6px;
+  font: inherit; font-size: 13px;
+}
+.toc-item:hover { background: color-mix(in srgb, var(--accent) 12%, var(--chrome-bg)); }
+.toc-no { color: var(--chrome-muted); font: 11px/1 ui-monospace, Consolas, monospace; min-width: 28px; }
+.toc-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-sub { padding-left: 26px; }
+.toc-pct { color: var(--chrome-muted); font: 11px/1 ui-monospace, Consolas, monospace; }
+
+/* ------------------------------------------------------------------ 规则集编辑 */
+.seg-rules { border: 1px solid var(--chrome-border); border-radius: 8px; padding: 10px; margin-top: 8px; }
+.seg-rules-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.seg-rule-list { max-height: 260px; overflow: auto; display: grid; gap: 5px; }
+.seg-rule { display: grid; grid-template-columns: 24px 100px 1fr 52px 26px; gap: 5px; align-items: center; }
+.seg-rule input { min-width: 0; width: 100%; font: 12px/1.4 ui-monospace, Consolas, monospace; }
+.seg-rule .seg-name { font-family: inherit; }
