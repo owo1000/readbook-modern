@@ -471,6 +471,8 @@
     toast('正在解析 EPUB（目录与封面）…', 2500);
     Epub.read(bytes).then(function (parsed) {
       if (token !== S.openToken) return null;
+      // 首页引导层是绝对定位的，必须立即撤掉，否则会盖在 EPUB 正文上
+      el.empty.hidden = true;
       var parts = [], chapters = [], byte = 0;
       parsed.chapters.forEach(function (c, i) {
         var full = c.title + '\n' + c.text;
@@ -647,6 +649,8 @@
 
   function render(ratio, jump) {
     if (!S.doc) return;
+    // 正文一旦可渲染，首页引导层就不能再显示（任何格式都适用）
+    el.empty.hidden = true;
     var text = S.doc.text;
     var marks = visibleMatches();
     if (marks.length && text.length < 1500000) {

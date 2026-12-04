@@ -139,6 +139,8 @@ async function main() {
   check('demo 正文渲染', textLen > 2000, 'length=' + textLen);
   check('状态栏显示文件名', (await evaluate("document.getElementById('stFile').textContent")) === 'demo.txt');
   check('编码识别显示中文编码名', /UTF-8/.test(await evaluate("document.getElementById('stEncoding').textContent")));
+  check('首页说明包含 EPUB 支持', /\.epub/i.test(await evaluate("document.getElementById('empty').textContent")),
+    await evaluate("document.getElementById('empty').textContent.slice(0, 80)"));
 
   // 1b. GBK 文件端到端：抓 fixture → 在页面里走同一套 detect/decode
   const gbk = await evaluate(`(async () => {
@@ -368,17 +370,19 @@ async function main() {
         return {
           img: p.querySelectorAll('img.rb-inline-image').length,
           blobSrc: p.querySelector('img.rb-inline-image').src.indexOf('blob:') === 0,
+          homeHidden: document.getElementById('empty').hidden,
           chapters: document.getElementById('stLines').textContent,
           separate: names.includes('OEBPS/Text/chapter_1.xhtml') && names.includes('OEBPS/Text/chapter_2.xhtml'),
           nav: names.includes('OEBPS/Text/nav.xhtml')
         };
       }
     }
-    return { img: 0, st: document.getElementById('stLines').textContent };
+    return { img: 0, st: document.getElementById('stLines').textContent,
+      homeHidden: document.getElementById('empty').hidden };
   })()`);
-  check('EPUB：正文插图显示且每章独立 xhtml/nav',
-    epubImage.img === 1 && epubImage.blobSrc && /2 章/.test(epubImage.chapters || '') &&
-    epubImage.separate && epubImage.nav, JSON.stringify(epubImage));
+  check('EPUB：正文插图显示且每章独立 xhtml/nav，首页提示不再遮挡',
+    epubImage.img === 1 && epubImage.blobSrc && epubImage.homeHidden === true &&
+    /2 章/.test(epubImage.chapters || '') && epubImage.separate && epubImage.nav, JSON.stringify(epubImage));
 
   // 9. 设置面板：统一「智能排版矫正」规则链 + 自定义配色 ini
   const ui = await evaluate(`(() => {
