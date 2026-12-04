@@ -167,11 +167,138 @@
     return { text: text, encoding: encoding, detected: info.detected };
   }
 
+  /* ------------------------------------------------------------------ 编码写出 */
+
+  var REVERSE_CACHE = Object.create(null);
+
+  /**
+   * 运行时反查 GB18030 / Big5 的双字节码表。
+   * 做法：把所有合法双字节序列顺序拼成一个字节流，整段交给 TextDecoder 解码。
+   * 由于 GBK 区间的每个双字节序列都恰好对应一个码元，解码结果的第 i 个字符
+   * 就对应第 i 个字节对 —— 一次解码即可建表，无需内置几十 KB 的映射表。
+   * 注意第二字节避开 0x30~0x39（GB18030 四字节序列的标志），保证对齐。
+   */
+  function reverseTable(encoding) {
+    if (REVERSE_CACHE[encoding]) return REVERSE_CACHE[encoding];
+    var ranges = encoding === 'gb18030'
+      ? [[0x81, 0xfe, 0x40, 0xfe]]
+      : [[0x81, 0xfe, 0x40, 0x7e], [0xa1, 0xfe, 0xa1, 0xfe]];
+    var chunks = [], total = 0, r, a, b;
+    for (var k = 0; k < ranges.length; k++) {
+      r = ranges[k];
+      var arr = [];
+      for (a = r[0]; a <= r[1]; a++) {
+        for (b = r[2]; b <= r[3]; b++) {
+          if (b === 0x7f) continue;
+          arr.push(a, b);
+        }
+      }
+      chunks.push(Uint8Array.from(arr));
+      total += arr.length;
+    }
+    var stream = new Uint8Array(total), pos = 0;
+    for (var j = 0; j < chunks.length; j++) { stream.set(chunks[j], pos); pos += chunks[j].length; }
+    var decoded = new TextDecoder(encoding, { fatal: false }).decode(stream);
+    var map = Object.create(null);
+    pos = 0;
+    for (var m = 0; m < ranges.length; m++) {
+      r = ranges[m];
+      for (a = r[0]; a <= r[1]; a++) {
+        for (b = r[2]; b <= r[3]; b++) {
+          if (b === 0x7f) continue;
+          var code = decoded.charCodeAt(pos++);
+          if (code && code !== 0xfffd && map[code] === undefined) map[code] = [a, b];
+        }
+      }
+    }
+    REVERSE_CACHE[encoding] = map;
+    return map;
+  }
+
+  var BOMS = {
+    'utf-8': [0xef, 0xbb, 0xbf],
+    'utf-16le': [0xff, 0xfe],
+    'utf-16be': [0xfe, 0xff]
+  };
+
+  /** 另存对话框中可选的目标编码。 */
+  var SAVE_ENCODINGS = [
+    { value: 'utf-8', label: 'UTF-8（无 BOM）', encoding: 'utf-8', bom: false },
+    { value: 'utf-8-bom', label: 'UTF-8（带 BOM）', encoding: 'utf-8', bom: true },
+    { value: 'gb18030', label: 'GB18030 / GBK / GB2312', encoding: 'gb18030', bom: false },
+    { value: 'big5', label: 'Big5（繁体）', encoding: 'big5', bom: false },
+    { value: 'utf-16le', label: 'UTF-16 LE（带 BOM）', encoding: 'utf-16le', bom: true },
+    { value: 'utf-16be', label: 'UTF-16 BE（带 BOM）', encoding: 'utf-16be', bom: true }
+  ];
+
+  function saveEncoding(value) {
+    for (var i = 0; i < SAVE_ENCODINGS.length; i++) {
+      if (SAVE_ENCODINGS[i].value === value) return SAVE_ENCODINGS[i];
+    }
+    return SAVE_ENCODINGS[0];
+  }
+
+  /** 把文本编码为字节；encoding 为 'auto' 时按 UTF-8 处理。 */
+  function encode(text, encoding, withBom) {
+    var s = String(text == null ? '' : text);
+    var enc = encoding || 'utf-8';
+    if (enc === 'auto') enc = 'utf-8';
+    var head = (withBom && BOMS[enc]) ? BOMS[enc] : null;
+    var prefixLen = head ? head.length : 0;
+    var out, i, c;
+
+    if (enc === 'utf-8') {
+      var bytes = typeof TextEncoder !== 'undefined'
+        ? new TextEncoder().encode(s)
+        : Uint8Array.from(unescape(encodeURIComponent(s)), function (x) { return x.charCodeAt(0); });
+      out = new Uint8Array(prefixLen + bytes.length);
+      if (head) out.set(head, 0);
+      out.set(bytes, prefixLen);
+      return out;
+    }
+
+    if (enc === 'utf-16le' || enc === 'utf-16be') {
+      out = new Uint8Array(prefixLen + s.length * 2);
+      if (head) out.set(head, 0);
+      for (i = 0; i < s.length; i++) {
+        c = s.charCodeAt(i);
+        out[prefixLen + i * 2] = enc === 'utf-16le' ? (c & 0xff) : (c >> 8);
+        out[prefixLen + i * 2 + 1] = enc === 'utf-16le' ? (c >> 8) : (c & 0xff);
+      }
+      return out;
+    }
+
+    if (enc === 'gb18030' || enc === 'big5') {
+      var map = reverseTable(enc);
+      var guess = s.length * 2 + prefixLen;
+      out = new Uint8Array(guess);
+      var n = prefixLen;
+      if (head) out.set(head, 0);
+      for (i = 0; i < s.length; i++) {
+        c = s.charCodeAt(i);
+        if (c < 0x80) {
+          out[n++] = c;
+        } else if (map[c]) {
+          out[n++] = map[c][0];
+          out[n++] = map[c][1];
+        } else {
+          out[n++] = 0x3f;   // 目标编码无法表示，退化为半角问号
+        }
+      }
+      return out.subarray(0, n);
+    }
+
+    throw new Error('不支持的编码: ' + enc);
+  }
+
   return {
     detect: detect,
     decode: decode,
+    encode: encode,
     label: label,
     scoreText: scoreText,
+    saveEncoding: saveEncoding,
+    SAVE_ENCODINGS: SAVE_ENCODINGS,
     list: ['auto', 'utf-8', 'gb18030', 'big5', 'utf-16le', 'utf-16be']
   };
 });

@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const Doc = require('../js/core/doc.js');
+const Chapters = require('../js/core/chapters.js');
 const fx = require('./fixtures.json');
 
 test('normalize：统一换行、去 BOM、Tab 展开', () => {
@@ -79,4 +80,55 @@ test('stats 统计行数与字数', () => {
   const st = Doc.stats(model);
   assert.strictEqual(st.lines, 4);
   assert.strictEqual(st.chars, 2 + 2 + 0 + 2);
+});
+
+const SEG_SAMPLE = [
+  '　　第一章 楔子',
+  '　　这是一段被定宽硬换行切断的正文内容前半句还没有结束所以到了这里',
+  '下一行继续把这句话讲完并且以句号作为收尾标点结束段落吧啊',
+  '　　第二章 启程',
+  '　　第二章的正文内容独立成段并且以句号结束。'
+].join('\n');
+
+test('智能标题识别可单独开启：有目录但不改正文', () => {
+  const m = Doc.create({
+    text: SEG_SAMPLE, encoding: 'utf-8',
+    smartSegment: { enabled: false },
+    titleDetect: { enabled: true, mode: 'auto', sets: Chapters.DEFAULT_RULESETS }
+  });
+  assert.ok(m.chapters.length >= 1, JSON.stringify(m.chapters));
+  assert.strictEqual(m.text, SEG_SAMPLE);
+  assert.strictEqual(m.smartSegmentation, null);
+});
+
+test('智能分段可单独开启：正文被重排但没有章节目录', () => {
+  const m = Doc.create({
+    text: SEG_SAMPLE, encoding: 'utf-8',
+    smartSegment: { enabled: true, tolerance: 8 },
+    titleDetect: { enabled: false }
+  });
+  assert.ok(m.smartSegmentation && m.smartSegmentation.resegmented);
+  assert.notStrictEqual(m.text, SEG_SAMPLE);
+  assert.deepStrictEqual(m.chapters, []);
+});
+
+test('两个开关都关闭时正文保持原样', () => {
+  const m = Doc.create({ text: SEG_SAMPLE, encoding: 'utf-8' });
+  assert.strictEqual(m.text, SEG_SAMPLE);
+  assert.deepStrictEqual(m.chapters, []);
+});
+
+test('标题识别与智能分段同时开启时标题行不被切碎', () => {
+  const m = Doc.create({
+    text: SEG_SAMPLE, encoding: 'utf-8',
+    smartSegment: { enabled: true, tolerance: 8 },
+    titleDetect: { enabled: true, mode: 'auto', sets: Chapters.DEFAULT_RULESETS }
+  });
+  assert.ok(m.chapters.length >= 2, JSON.stringify(m.chapters));
+  assert.ok(m.chapters.some(c => c.title.includes('第一章')));
+  assert.ok(m.chapters.some(c => c.title.includes('第二章')));
+  m.chapters.forEach(c => {
+    assert.ok(c.ratio >= 0 && c.ratio <= 1);
+    assert.ok(c.start <= m.text.length);
+  });
 });

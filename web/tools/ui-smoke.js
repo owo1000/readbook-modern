@@ -139,6 +139,8 @@ async function main() {
   check('demo 正文渲染', textLen > 2000, 'length=' + textLen);
   check('状态栏显示文件名', (await evaluate("document.getElementById('stFile').textContent")) === 'demo.txt');
   check('编码识别显示中文编码名', /UTF-8/.test(await evaluate("document.getElementById('stEncoding').textContent")));
+  check('首页说明包含 EPUB 支持', /\.epub/i.test(await evaluate("document.getElementById('empty').textContent")),
+    await evaluate("document.getElementById('empty').textContent.slice(0, 80)"));
 
   // 1b. GBK 文件端到端：抓 fixture → 在页面里走同一套 detect/decode
   const gbk = await evaluate(`(async () => {
@@ -329,6 +331,284 @@ async function main() {
   check('书架写入 localStorage', libCount >= 1, 'books=' + libCount);
   const pos = await evaluate("Object.keys(JSON.parse(localStorage.getItem('rbmod:positions') || '{}')).length");
   check('阅读位置被记录', pos >= 1, 'positions=' + pos);
+
+  // 8. 新增模块：标题规则识别 + EPUB 往返（均在真实浏览器内执行）
+  const seg = await evaluate(`(() => {
+    const C = window.RBChapters;
+    const LONG = '　　'.repeat(1) + '这是一段很长的正文内容，人物登场情节展开，每一句话都在推进叙事，直到这一章结束。读者会在这里停留很久，章节间隔远超一千字。';
+    const text = ['　第一章 楔子', LONG + LONG, '　第二章 启程', LONG + LONG, '　第三章 归途', LONG + LONG].join('\\n');
+    const r = C.split(text, {});
+    return { count: C.toc(r.segments, text.length).length, titles: C.toc(r.segments, text.length).map(x => x.title) };
+  })()`);
+  check('智能分段：浏览器内识别章节标题', seg.count >= 3 && seg.titles.some(t => t.indexOf('第二章') >= 0), JSON.stringify(seg));
+
+  const epub = await evaluate(`(async () => {
+    const E = window.RBEpub;
+    const bytes = E.write({ title: '浏览器测试', author: 'A', chapters: [{ title: '第一章', text: '正文内容。' }] });
+    const book = await E.read(bytes);
+    return { size: bytes.length, title: book.meta.title, chapter: book.chapters[0] && book.chapters[0].title };
+  })()`);
+  check('EPUB：浏览器内写出并读回', epub.size > 200 && epub.title === '浏览器测试' && /第一章/.test(epub.chapter || ''), JSON.stringify(epub));
+
+  // 9a. EPUB 正文插图 + 每章独立网页
+  const epubImage = await evaluate(`(async () => {
+    const E = window.RBEpub;
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
+    const bytes = E.write({ title: '图片书', author: '', chapters: [
+      { title: '第一章', text: '正文内容。\\n' + E.imageMarker(5) + '\\n图后正文。', images: { 5: { data: png, mime: 'image/png' } } },
+      { title: '第二章', text: '第二章正文。' }
+    ] });
+    const names = E.createArchive(bytes).names();
+    const file = new File([bytes], 'image-book.epub', { type: 'application/epub+zip' });
+    const input = document.getElementById('fileInput');
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 100; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const p = document.getElementById('paper');
+      if (p.textContent.indexOf('图后正文') >= 0 && p.querySelector('img.rb-inline-image')) {
+        return {
+          img: p.querySelectorAll('img.rb-inline-image').length,
+          blobSrc: p.querySelector('img.rb-inline-image').src.indexOf('blob:') === 0,
+          homeHidden: document.getElementById('empty').hidden,
+          chapters: document.getElementById('stLines').textContent,
+          separate: names.includes('OEBPS/Text/chapter_1.xhtml') && names.includes('OEBPS/Text/chapter_2.xhtml'),
+          nav: names.includes('OEBPS/Text/nav.xhtml')
+        };
+      }
+    }
+    return { img: 0, st: document.getElementById('stLines').textContent,
+      homeHidden: document.getElementById('empty').hidden };
+  })()`);
+  check('EPUB：正文插图显示且每章独立 xhtml/nav，首页提示不再遮挡',
+    epubImage.img === 1 && epubImage.blobSrc && epubImage.homeHidden === true &&
+    /2 章/.test(epubImage.chapters || '') && epubImage.separate && epubImage.nav, JSON.stringify(epubImage));
+
+  // 9. 设置面板：统一「智能排版矫正」规则链 + 自定义配色 ini
+  const ui = await evaluate(`(() => {
+    document.getElementById('btnSettings').click();
+    const b = document.getElementById('modalBody');
+    const need = ['setTypoOn','typoRuleList','btnTypoAddRule','btnTypoResetRules','setSegOn','customThemeBox','btnExportThemeIni','tocRailTrigger','tocRail','tocRailList'];
+    const missing = need.filter(id => !document.getElementById(id) && !b.querySelector('#' + id));
+    const gone = ['setTypoIndent','setTypoRulesOn','setSmartSegOn','setTol','setTypoRe','setTypoDrop'].filter(id => b.querySelector('#' + id));
+    const rows = [...b.querySelectorAll('#typoRuleList .trule')];
+    const kinds = rows.map(r => {
+      const v = r.querySelector('.trule-value');
+      return r.querySelector('.trule-name').value;
+    });
+    const T = window.RBTheme;
+    const c = T.customFromIni(T.customToIni(T.makeCustom({ text:'#112233', background:'#445566', rule:'#778899' })));
+    const iniOk = c.text === '#112233' && c.background === '#445566' && c.rule === '#778899';
+    const trig = document.getElementById('tocRailTrigger');
+    const rail = document.getElementById('tocRail');
+    const before = rail.classList.contains('open');
+    trig.dispatchEvent(new MouseEvent('mouseenter'));
+    const after = rail.classList.contains('open');
+    trig.dispatchEvent(new MouseEvent('mouseleave'));
+    document.getElementById('modalRoot').hidden = true;
+    return { missing, gone, count: rows.length, kinds, iniOk, before, after };
+  })()`);
+  check('设置面板：智能排版矫正统一规则链、左侧章节跳转可用',
+    ui.missing.length === 0 && ui.gone.length === 0 && ui.count >= 11 &&
+    /段首空格/.test(ui.kinds.join('|')) && /智能分段/.test(ui.kinds.join('|')) &&
+    ui.iniOk && ui.before === false && ui.after === true, JSON.stringify(ui));
+
+  // 10. 大文件按需加载：legado 式字节偏移目录 + 当前章渲染
+  const largeDoc = await evaluate(`(async () => {
+    const parts = [];
+    for (let i = 1; i <= 20; i++) {
+      parts.push('第' + i + '章 压力测试');
+      parts.push('TOKEN_' + i + ' ' + '这是一段用于验证大文件按需加载的中文正文，包含标点：，。！？；'.repeat(3500));
+    }
+    const s = parts.join('\\n');
+    const file = new File([s], 'big-smoke.txt', { type: 'text/plain' });
+    const input = document.getElementById('fileInput');
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    const t0 = performance.now();
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 300; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const st = document.getElementById('stLines').textContent;
+      if (st.indexOf('章 ·') >= 0 && document.getElementById('paper').textContent.length > 100) {
+        return {
+          ms: Math.round(performance.now() - t0), size: file.size,
+          chapters: parseInt(st, 10), paperLen: document.getElementById('paper').textContent.length,
+          textLen: s.length, st, pos: document.getElementById('stPos').textContent
+        };
+      }
+    }
+    return { timeout: true, size: file.size, st: document.getElementById('stLines').textContent };
+  })()`);
+  check('大文件秒开：只渲染当前章而非全文',
+    !largeDoc.timeout && largeDoc.size > 4 * 1024 * 1024 && largeDoc.chapters >= 6 &&
+    largeDoc.paperLen < largeDoc.textLen / 5 && largeDoc.ms < 8000, JSON.stringify(largeDoc));
+
+  await evaluate(`(() => {
+    const r = document.getElementById('reader');
+    r.scrollTop = r.scrollHeight;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    return true;
+  })()`);
+  await new Promise((r) => setTimeout(r, 600));
+  const nextChapter = await evaluate("document.getElementById('stPos').textContent");
+  check('大文件滚动到底自动进入下一章', /第 2 章/.test(nextChapter), nextChapter);
+
+  await evaluate(`(() => {
+    const bar = document.getElementById('findbar'); bar.hidden = false;
+    const inp = document.getElementById('findInput'); inp.value = 'TOKEN_17';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  let findState = { pos: '', hit: false, marks: 0 };
+  for (let i = 0; i < 100 && !findState.hit; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    findState = await evaluate(`(() => ({
+      pos: document.getElementById('stPos').textContent,
+      hit: document.getElementById('paper').textContent.indexOf('TOKEN_17') >= 0,
+      marks: document.querySelectorAll('#paper mark').length
+    }))()`);
+  }
+  check('大文件逐章搜索并跳到命中章节', findState.hit && findState.marks > 0, JSON.stringify(findState));
+  await evaluate("document.getElementById('findClose').click()");
+
+  // 10b. 大文件已打开后再改设置：旧章节缓存必须失效，标题规则要重建目录
+  await evaluate(`(() => {
+    document.getElementById('btnSettings').click();
+    document.getElementById('setTypoOn').checked = true;
+    document.getElementById('setSegOn').checked = true;
+    document.getElementById('setCenterTitles').checked = true;
+    document.getElementById('btnSaveSettings').click();
+    return true;
+  })()`);
+  let afterSettings = { pos: '', indented: false, toc: true };
+  for (let i = 0; i < 100 && !/压力测试/.test(afterSettings.pos); i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    afterSettings = await evaluate(`(() => ({
+      pos: document.getElementById('stPos').textContent,
+      indented: document.getElementById('paper').textContent.indexOf('\\u3000') >= 0,
+      toc: document.getElementById('btnToc').hidden,
+      centered: document.querySelectorAll('#paper .rb-chapter-title').length,
+      align: (function () { var e = document.querySelector('#paper .rb-chapter-title');
+        return e ? getComputedStyle(e).textAlign : ''; })()
+    }))()`);
+  }
+  check('大文件打开后改设置：排版与标题目录即时重建',
+    /压力测试/.test(afterSettings.pos) && afterSettings.indented && !afterSettings.toc &&
+    afterSettings.centered > 0 && afterSettings.align === 'center', JSON.stringify(afterSettings));
+
+  // 11. 大文件全书重排版导出：另存 TXT 不再是「只导当前章」
+  await evaluate(`(() => {
+    window.__blobs = [];
+    const orig = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = function (b) { window.__blobs.push(b); return orig(b); };
+    document.getElementById('btnSaveAs').click();
+    document.getElementById('btnSaveConfirm').click();
+    return true;
+  })()`);
+  let exported = null;
+  for (let i = 0; i < 300 && !exported; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    exported = await evaluate(`(async () => {
+      if (!window.__blobs.length || window.__exportStats) return window.__exportStats || null;
+      const t = await window.__blobs[window.__blobs.length - 1].text();
+      window.__exportStats = {
+        len: t.length,
+        titles: (t.match(/第\\d+章 压力测试/g) || []).length,
+        indented: t.indexOf('\\u3000') >= 0,
+        lastToken: t.indexOf('TOKEN_20') >= 0
+      };
+      return window.__exportStats;
+    })()`);
+  }
+  check('大文件另存 TXT：全书逐章重排版后导出',
+    !!exported && exported.len > largeDoc.textLen && exported.titles >= 18 &&
+    exported.indented && exported.lastToken, JSON.stringify(exported));
+
+  // 12. EPUB 封面解析 + 另存表单：手填作者/简介，留空则为空
+  await evaluate(`(async () => {
+    const E = window.RBEpub;
+    const cover = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const bytes = E.write({ title: '封面书', author: '原作者', description: '原简介',
+      cover: { data: cover, mime: 'image/jpeg' },
+      chapters: [{ title: '第一章', text: '正文内容。' }, { title: '第二章', text: '后续内容。' }] });
+    const file = new File([bytes], 'cover-book.epub', { type: 'application/epub+zip' });
+    const input = document.getElementById('fileInput');
+    const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  let epubOpened = false;
+  for (let i = 0; i < 100 && !epubOpened; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    epubOpened = await evaluate("!document.getElementById('btnCover').hidden && document.getElementById('stFile').textContent.indexOf('cover-book') >= 0");
+  }
+  check('EPUB 封面被解析并显示封面按钮', epubOpened, String(epubOpened));
+  await evaluate("document.getElementById('btnCover').click()");
+  const coverShown = await evaluate("!!document.querySelector('.cover-view img')");
+  check('EPUB 封面预览可打开', coverShown, String(coverShown));
+  await evaluate("document.getElementById('modalRoot').hidden = true");
+
+  const form = await evaluate(`(() => {
+    document.getElementById('btnSaveAs').click();
+    const f = document.getElementById('saveFormat');
+    f.value = 'epub'; f.dispatchEvent(new Event('change', { bubbles: true }));
+    return {
+      visible: !document.getElementById('saveEpubFields').hidden,
+      author: document.getElementById('saveAuthor').value,
+      description: document.getElementById('saveDescription').value,
+      thumb: !document.getElementById('saveCoverThumb').hidden
+    };
+  })()`);
+  check('另存 EPUB：封面/作者/简介表单可用并回填元数据',
+    form.visible && form.author === '原作者' && form.description === '原简介' && form.thumb, JSON.stringify(form));
+
+  // 留空 + 不使用封面：保存后也必须为空
+  await evaluate(`(() => {
+    window.__blobs = [];
+    document.getElementById('saveAuthor').value = '';
+    document.getElementById('saveDescription').value = '';
+    document.getElementById('btnSaveCoverClear').click();
+    document.getElementById('btnSaveConfirm').click();
+    return true;
+  })()`);
+  let blankMeta = null;
+  for (let i = 0; i < 100 && !blankMeta; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    blankMeta = await evaluate(`(async () => {
+      if (!window.__blobs.length) return null;
+      const buf = await window.__blobs[window.__blobs.length - 1].arrayBuffer();
+      const b = await window.RBEpub.read(new Uint8Array(buf));
+      return { author: b.meta.author, description: b.meta.description, cover: !!b.meta.cover };
+    })()`);
+  }
+  check('另存 EPUB：作者/简介留空且不使用封面时导出为空',
+    !!blankMeta && blankMeta.author === '' && blankMeta.description === '' && !blankMeta.cover,
+    JSON.stringify(blankMeta));
+
+  // 手填作者/简介也要写进导出文件
+  await evaluate(`(() => {
+    window.__blobs = [];
+    document.getElementById('btnSaveAs').click();
+    const f = document.getElementById('saveFormat');
+    f.value = 'epub'; f.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('saveAuthor').value = '测试作者';
+    document.getElementById('saveDescription').value = '测试简介';
+    document.getElementById('btnSaveConfirm').click();
+    return true;
+  })()`);
+  let filledMeta = null;
+  for (let i = 0; i < 100 && !filledMeta; i++) {
+    await new Promise((r) => setTimeout(r, 80));
+    filledMeta = await evaluate(`(async () => {
+      if (!window.__blobs.length) return null;
+      const buf = await window.__blobs[window.__blobs.length - 1].arrayBuffer();
+      const b = await window.RBEpub.read(new Uint8Array(buf));
+      return { author: b.meta.author, description: b.meta.description };
+    })()`);
+  }
+  check('另存 EPUB：手填作者/简介写入成功',
+    !!filledMeta && filledMeta.author === '测试作者' && filledMeta.description === '测试简介',
+    JSON.stringify(filledMeta));
 
   check('页面无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 

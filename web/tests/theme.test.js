@@ -83,3 +83,24 @@ test('手工构造的方案也能序列化出 40 个 token（2 串 + 38 整数�
   assert.strictEqual(back.name, '自定义');
   assert.deepStrictEqual(back.levels.map((l) => l.size), [11, 12, 13, 14, 15]);
 });
+
+test('自定义方案 ini 往返保留颜色与字号档', () => {
+  const t = Theme.makeCustom({ text: '#123456', background: '#abcdef', rule: '#999999', font: '黑体', sizes: [14, 16, 18, 21, 25] });
+  const ini = Theme.customToIni(t);
+  assert.match(ini, /^\[CustomTheme\]/);
+  const back = Theme.customFromIni(ini);
+  assert.strictEqual(back.id, 'custom');
+  assert.strictEqual(back.source, 'custom');
+  assert.strictEqual(back.text, '#123456');
+  assert.strictEqual(back.background, '#abcdef');
+  assert.strictEqual(back.rule, '#999999');
+  assert.strictEqual(back.font, '黑体');
+  assert.deepStrictEqual(back.levels.map((l) => l.size), [14, 16, 18, 21, 25]);
+});
+
+test('非法颜色值回退为默认，缺项也能构造自定义方案', () => {
+  const t = Theme.customFromIni('[CustomTheme]\nText=not-a-color\nBackground=#010203');
+  assert.strictEqual(t.text, '#2b2b2b');
+  assert.strictEqual(t.background, '#010203');
+  assert.strictEqual(t.levels.length, 5);
+});

@@ -162,6 +162,67 @@
     return MODERN.concat(out);
   }
 
+  // ---------------------------------------------------------------- 自定义方案（ini 持久化）
+  function safeColor(v, fallback) {
+    var s = String(v || '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s : fallback;
+  }
+
+  /** 新建自定义的阅读颜色方案。 */
+  function makeCustom(o) {
+    var c = o || {};
+    var sizes = c.sizes && c.sizes.length === 5 ? c.sizes : [15, 17, 19, 22, 27];
+    var t = makeModernTheme({
+      id: 'custom',
+      name: c.name || '自定义',
+      font: c.font || '宋体',
+      text: safeColor(c.text, '#2b2b2b'),
+      background: safeColor(c.background, '#f6f1e7'),
+      rule: safeColor(c.rule, '#d9d0bd'),
+      sizes: sizes
+    });
+    t.source = 'custom';
+    t.rawNums = null;
+    t.raw = null;
+    return t;
+  }
+
+  /** 自定义方案 → ini 文本（[CustomTheme] 段，CRLF 行尾）。 */
+  function customToIni(theme) {
+    var t = theme || makeCustom();
+    var levels = t.levels || [];
+    return [
+      '[CustomTheme]',
+      'Name=' + (t.name || '自定义'),
+      'Font=' + (t.font || '宋体'),
+      'Text=' + safeColor(t.text, '#2b2b2b'),
+      'Background=' + safeColor(t.background, '#f6f1e7'),
+      'Rule=' + safeColor(t.rule, '#d9d0bd'),
+      'Sizes=' + levels.map(function (l) { return l.size; }).join(','),
+      ''
+    ].join('\r\n');
+  }
+
+  /** ini 文本 → 自定义方案；缺项用默认值补齐。 */
+  function customFromIni(text) {
+    var o = {};
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var l = line.trim();
+      if (!l || l.charAt(0) === ';' || /^\[.*\]$/.test(l)) return;
+      var i = l.indexOf('=');
+      if (i < 0) return;
+      o[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim();
+    });
+    var sizes = String(o.sizes || '').split(',').map(Number).filter(function (n) {
+      return n >= 8 && n <= 72;
+    });
+    return makeCustom({
+      name: o.name, font: o.font,
+      text: o.text, background: o.background, rule: o.rule,
+      sizes: sizes.length === 5 ? sizes : null
+    });
+  }
+
   return {
     NUM_COUNT: NUM_COUNT,
     LEVELS: LEVELS,
@@ -171,6 +232,9 @@
     bgrToCss: bgrToCss,
     cssToBgr: cssToBgr,
     catalogue: catalogue,
+    makeCustom: makeCustom,
+    customToIni: customToIni,
+    customFromIni: customFromIni,
     MODERN: MODERN
   };
 });

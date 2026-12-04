@@ -7,11 +7,11 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./encoding.js'));
+    module.exports = factory(require('./encoding.js'), require('./typography.js'), require('./resegment.js'), require('./chapters.js'));
   } else {
-    root.RBDoc = factory(root.RBEncoding);
+    root.RBDoc = factory(root.RBEncoding, root.RBTypography, root.RBResegment, root.RBChapters);
   }
-})(typeof self !== 'undefined' ? self : this, function (Enc) {
+})(typeof self !== 'undefined' ? self : this, function (Enc, Typography, Resegment, Chapters) {
   'use strict';
 
   var SENTENCE_END = /[。！？…；：，、）》」』”’!?;:,.)\]}>~\-—]$/;
@@ -25,6 +25,28 @@
     s = s.replace(/\u00a0/g, ' ');
     if (o.expandTabs !== false) s = s.replace(/\t/g, '    ');
     return s;
+  }
+
+  /**
+   * 应用用户手动修正。每条记录保存「原文 + 第几次出现 + 替换文」，
+   * 于是重新排版 / 切换设置时用原文重做后，修正仍可无损叠加上去。
+   */
+  function applyEdits(text, edits) {
+    if (!edits || !edits.length) return text;
+    var out = text;
+    for (var i = 0; i < edits.length; i++) {
+      var e = edits[i];
+      if (!e || !e.from) continue;
+      var start = 0, idx = -1;
+      var nth = Math.max(0, e.nth | 0);
+      for (var k = 0; k <= nth; k++) {
+        idx = out.indexOf(e.from, start);
+        if (idx < 0) break;
+        start = idx + e.from.length;
+      }
+      if (idx >= 0) out = out.slice(0, idx) + (e.to || '') + out.slice(idx + e.from.length);
+    }
+    return out;
   }
 
   function splitLines(text) {
@@ -86,7 +108,8 @@
 
   /**
    * 构造文档。
-   * @param {{bytes?:Uint8Array, text?:string, encoding?:string, smartJoin?:boolean, tolerance?:number}} input
+   * @param {{bytes?:Uint8Array, text?:string, encoding?:string, smartSegment?:object,
+   *          typography?:object, titleDetect?:object, edits?:Array}} input
    */
   function create(input) {
     var encInfo = null;
@@ -97,19 +120,86 @@
       encInfo = { encoding: dec.encoding, detected: dec.detected };
     }
     var normalized = normalize(text, input);
+    var sourceText = normalized;          // 矫正前的文本，设置变更时用它重做
+
+    // 1. 智能排版矫正：规则链从上到下依次执行（含智能分段，标题行受保护）
+    var typoInfo = null;
+    if (input.typography && input.typography.enabled && Typography) {
+      var typoCfg = Object.assign({}, input.typography, {
+        Chapters: Chapters,
+        titleDetect: input.titleDetect
+      });
+      typoInfo = Typography.apply(normalized, typoCfg);
+      normalized = typoInfo.text;
+    }
+    if (input.edits && input.edits.length) normalized = applyEdits(normalized, input.edits);
+
+    // 2. 先识别标题（独立开关），拿到标题的字符区间；同时执行 legado「移除重复标题」
+    var titleSpans = [];
+    if (input.titleDetect && input.titleDetect.enabled && Chapters && normalized) {
+      try {
+        var probe = Chapters.split(normalized, input.titleDetect);
+        if (probe.text && probe.text !== normalized) normalized = probe.text;
+        titleSpans = probe.segments.filter(function (s) { return !s.isPreamble; })
+          .map(function (s) { return { start: s.start, end: s.end }; });
+      } catch (e) { titleSpans = []; }
+    }
+
+    // 3. 智能分段：新规则链已在第 1 步执行；这里只兼容旧的独立开关调用方式
+    var segInfo = (typoInfo && typoInfo.info && typoInfo.info.smartSegment) ? typoInfo.info : null;
+    var useLegacySegment = !(input.typography && input.typography.rules && input.typography.rules.length);
+    if (useLegacySegment && input.smartSegment && input.smartSegment.enabled && Resegment && normalized) {
+      try {
+        var out = '', cursor = 0;
+        var mergedInfo = { hardJoined: 0, resegmented: 0, dropped: 0 };
+        function addSegment(text) {
+          if (!text) return;
+          var r = Resegment.smartSegment(text, input.smartSegment);
+          out += r.text;
+          ['hardJoined', 'resegmented', 'dropped'].forEach(function (k) {
+            mergedInfo[k] += (r.info && r.info[k]) || 0;
+          });
+        }
+        titleSpans.forEach(function (span) {
+          var gap = normalized.slice(cursor, span.start);
+          var needBreak = /\n$/.test(gap);
+          addSegment(gap);
+          if (needBreak && out && !/\n$/.test(out)) out += '\n';
+          out += normalized.slice(span.start, span.end);   // 标题行原样保留
+          cursor = span.end;
+          if (cursor < normalized.length) out += '\n';     // 标题与正文之间保留分段
+        });
+        addSegment(normalized.slice(cursor));
+        normalized = out;
+        segInfo = mergedInfo;
+      } catch (e) { segInfo = null; }
+    }
+
+    // 4. 基于最终正文重新生成目录偏移，保证与渲染文本一致
+    var segmentation = null;
+    if (input.titleDetect && input.titleDetect.enabled && Chapters && normalized) {
+      try {
+        segmentation = Chapters.split(normalized, input.titleDetect);
+      } catch (e) { segmentation = null; }
+    }
+
     var originalLines = splitLines(normalized);
-    var lines = input.smartJoin ? smartJoin(originalLines.lines, { tolerance: input.tolerance }) : originalLines.lines;
+    var lines = originalLines.lines;
 
     var model = {
       bytes: input.bytes || null,
       encoding: encInfo ? encInfo.encoding : (input.encoding || 'utf-8'),
       detection: encInfo ? encInfo.detected : null,
       text: normalized,
+      sourceText: sourceText,
       lines: lines,
       rawLineCount: originalLines.lines.length,
       totalChars: normalized.length,
-      size: input.bytes ? input.bytes.length : normalized.length,
-      smartJoined: !!input.smartJoin
+      size: input.bytes ? input.bytes.length : sourceText.length,
+      smartSegmentation: segInfo,
+      typography: typoInfo,
+      segmentation: segmentation,
+      chapters: segmentation ? Chapters.toc(segmentation.segments, normalized.length) : []
     };
     rebuildIndex(model);
     return model;
@@ -195,6 +285,7 @@
 
   return {
     normalize: normalize,
+    applyEdits: applyEdits,
     splitLines: splitLines,
     smartJoin: smartJoin,
     medianLineLength: medianLineLength,

@@ -57,6 +57,8 @@
     { combo: 'Ctrl+P', action: 'print', name: '打印', origin: 'accel' },
     { combo: 'Ctrl+E', action: 'toggle-edit', name: '局部编辑（现代版：选中区编辑）', origin: 'menu' },
     { combo: 'Ctrl+M', action: 'toggle-mode', name: '切换行/页/双页模式', origin: 'adapted' },
+    { combo: 'Ctrl+Shift+M', action: 'toggle-mouse-scroll', name: '鼠标控制滚屏（上下位置调速）', origin: 'adapted' },
+    { combo: 'Ctrl+Alt+F', action: 'choose-font', name: '选择字体（桌面版为系统字体对话框）', origin: 'adapted' },
     { combo: 'Ctrl+T', action: 'cycle-theme', name: '下一个阅读方案', origin: 'adapted' },
     { combo: 'Ctrl+Z', action: 'toggle-fullscreen', name: '最大化（原版 Ctrl+Z）', origin: 'help', note: '浏览器中另可用 F11' },
     { combo: 'F11', action: 'toggle-fullscreen', name: '全屏', origin: 'adapted' },
