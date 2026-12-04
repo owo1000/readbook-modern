@@ -274,7 +274,7 @@
 
     var out = reSegment(pre, o.chapterName || '');
     if (out !== pre) info.resegmented = 1;
-    out = out.replace(/\n{3,}/g, '\n\n');
+    out = out.replace(/(?:\r\n|\n\r|\r|\n){2,}/g, '\n');
     return { text: out, info: info };
   }
 
