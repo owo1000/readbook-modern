@@ -37,7 +37,22 @@
   **不随本仓库分发**。
 - 其余依赖：无。Web 版零依赖，构建脚本只用 Windows 自带的 PowerShell 与 VS2022 工具链。
 
-## 5. 免责
+## 5. 来自 legado 的代码引用
+
+本项目的以下文件移植自 **[legado（阅读 3.0）](https://github.com/LegadoTeam/legado)**，
+版权归 legado 团队及贡献者所有，感谢他们公开这些沉淀多年的中文阅读规则：
+
+| 本项目文件 | 上游来源 | 引用内容 |
+|---|---|---|
+| `web/js/core/chapters.js` | `app/src/main/assets/defaultData/txtTocRule.json`、`app/src/main/java/io/legado/app/model/localBook/TextFile.kt`、`app/src/main/java/io/legado/app/help/book/ContentProcessor.kt` | 25 条默认章节标题正则、自动择优算法、`sameTitleLineMatcher` 去重标题规则 |
+| `web/js/core/resegment.js` | `app/src/main/java/io/legado/app/help/book/ContentHelp.kt` | `reSegment` / `findNewLines` 正则链与引号状态切分逻辑 |
+| `web/js/core/epub.js` | `app/src/main/java/io/legado/app/model/localBook/EpubFile.kt`、`EpubToc.kt`、`modules/book/src/main/java/me/ag2s/epublib/epub/EpubWriter.java`、`EpubReader.java` | EPUB 读写流程与 OPF / NCX 结构约定 |
+
+上游项目采用 **GPL-3.0**（见 <https://github.com/LegadoTeam/legado/blob/master/LICENSE>）。
+上述移植部分及其衍生改动遵循 GPL-3.0；本仓库的 MIT 许可只覆盖其余自行编写的代码与文档。
+再分发或改变整体许可前，请自行评估 GPL-3.0 的义务。README 中亦有同样说明。
+
+## 6. 免责
 
 本项目按"现状"提供，不提供任何担保。使用者需自行确认在其所在司法辖区内的合法性，
 并对使用后果负责。作者不对因使用本软件造成的任何损失承担责任。

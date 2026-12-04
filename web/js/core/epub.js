@@ -5,6 +5,9 @@
  *   app/src/main/java/io/legado/app/model/localBook/EpubFile.kt
  *   modules/book/src/main/java/me/ag2s/epublib/epub/EpubWriter.java
  *
+ * 来源：https://github.com/LegadoTeam/legado
+ * 许可：本文件的移植部分遵循上游 GPL-3.0（详见仓库根目录 NOTICE.md）
+ *
  * EPUB 本质就是 ZIP。本模块自带最小 ZIP 读写实现：
  *   - 读：解析中央目录 + DecompressionStream('deflate-raw')（Node 用 zlib.inflateRawSync）
  *   - 写：STORE 模式 + CRC32，首项固定 mimetype（不压缩），与 legado/EpubWriter 的顺序一致
