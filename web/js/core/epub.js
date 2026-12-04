@@ -292,22 +292,33 @@
   /* 图片占位符：用私有区字符编码图片 id，排版规则不会把它当空白删掉。
    * 占位符本身只占 1 个字符，所以章节偏移、查找高亮、阅读比例都不会错位。 */
   var IMG_START = '\uE000', IMG_END = '\uE001', IMG_DIGIT = 0xE110;
-  function imageMarker(id) {
-    var s = String(id), out = IMG_START;
-    for (var i = 0; i < s.length; i++) out += String.fromCharCode(IMG_DIGIT + Number(s.charAt(i)));
-    return out + IMG_END;
+  var LINK_START = '\uE002', LINK_END = '\uE003', LINK_DIGIT = 0xE120;
+  function privateMarker(id, start, end, digit) {
+    var s = String(id), out = start;
+    for (var i = 0; i < s.length; i++) out += String.fromCharCode(digit + Number(s.charAt(i)));
+    return out + end;
   }
-  function imageIds(text) {
-    var re = /\uE000([\uE110-\uE119]+)\uE001/g, out = [], m;
+  function privateIds(text, start, end, digit) {
+    var re = new RegExp(start + '([' + String.fromCharCode(digit) + '-' +
+      String.fromCharCode(digit + 9) + ']+)' + end, 'g'), out = [], m;
     while ((m = re.exec(String(text || ''))) !== null) {
       var digits = '', v = m[1];
-      for (var i = 0; i < v.length; i++) digits += String(v.charCodeAt(i) - IMG_DIGIT);
+      for (var i = 0; i < v.length; i++) digits += String(v.charCodeAt(i) - digit);
       if (out.indexOf(digits) < 0) out.push(digits);
     }
     return out;
   }
+  function imageMarker(id) { return privateMarker(id, IMG_START, IMG_END, IMG_DIGIT); }
+  function imageIds(text) { return privateIds(text, IMG_START, IMG_END, IMG_DIGIT); }
+  function linkMarker(id) { return privateMarker(id, LINK_START, LINK_END, LINK_DIGIT); }
+  function linkIndex(marker) {
+    var ids = privateIds(marker, LINK_START, LINK_END, LINK_DIGIT);
+    return ids.length ? Number(ids[0]) : -1;
+  }
   function stripImageMarkers(text) {
-    return String(text || '').replace(/\uE000[\uE110-\uE119]+\uE001/g, '');
+    return String(text || '')
+      .replace(/\uE000[\uE110-\uE119]+\uE001/g, '')
+      .replace(/\uE002[\uE120-\uE129]+\uE003/g, '');
   }
 
   /** XHTML → 带图片占位符的文本。图片按需解压：这里只记录路径与 mime。 */
@@ -658,7 +669,7 @@
     }
 
     // 目录页：很多 EPUB 没有独立 nav/toc 文档，这里按最终章节表合成一页。
-    var tocEntries = chapters.map(function (c, i) { return (i + 1) + '. ' + c.title; });
+    var tocEntries = chapters.map(function (c, i) { return linkMarker(i) + (i + 1) + '. ' + c.title; });
     var tocAt = chapters.length && (chapters[0].kind === 'cover' || isCoverTitle(chapters[0].title)) ? 1 : 0;
     chapters.splice(tocAt, 0, {
       title: '目录', text: tocEntries.join('\n'), href: '', path: '', kind: 'toc', synthetic: true
@@ -813,6 +824,8 @@
     htmlToRichText: htmlToRichText,
     imageMarker: imageMarker,
     imageIds: imageIds,
+    linkMarker: linkMarker,
+    linkIndex: linkIndex,
     splitHtmlByAnchors: splitHtmlByAnchors,
     tagAllNested: tagAllNested,
     stripImageMarkers: stripImageMarkers,

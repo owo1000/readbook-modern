@@ -226,6 +226,8 @@
       S.lazy.index = index;
       doc.segmentation = doc.segmentation || { ruleName: book.ruleName };
       S.ratio = Math.max(0, Math.min(1, localRatio || 0));
+      // 程序化滚到恢复位置不应该立刻触发「章首/章末自动翻章」
+      S.lazy.autoFlipGuard = Date.now() + 400;
       var ready = (S.epubBook && Epub) ? loadEpubImages(Epub.imageIds(doc.text), book) : Promise.resolve();
       // 不在这里清空查找结果：逐章搜索跳命中时先切章再高亮
       return ready.then(function () {
@@ -624,25 +626,41 @@
     }
   }
 
-  /** 图片占位符 → <img>；其余正文仍按纯文本追加，字符偏移保持一致。 */
+  /** 图片/目录链接占位符 → <img>/<a>；其余正文仍按纯文本追加，字符偏移保持一致。 */
   function appendDisplayText(frag, text) {
-    if (!S.epubBook || !Epub || !text || text.indexOf('\uE000') < 0) {
+    if (!S.epubBook || !Epub || !text ||
+        (text.indexOf('\uE000') < 0 && text.indexOf('\uE002') < 0)) {
       appendPlainDisplayText(frag, text);
       return;
     }
-    var re = /\uE000[\uE110-\uE119]+\uE001/g, pos = 0, m;
+    var re = /\uE000[\uE110-\uE119]+\uE001|\uE002[\uE120-\uE129]+\uE003/g, pos = 0, m;
     while ((m = re.exec(text)) !== null) {
       if (m.index > pos) appendPlainDisplayText(frag, text.slice(pos, m.index));
-      var ids = Epub.imageIds(m[0]);
-      var img = ids.length && S.epubImages[ids[0]];
-      if (img && img.src) {
-        var node = document.createElement('img');
-        node.className = 'rb-inline-image';
-        node.src = img.src;
-        node.alt = '插图';
-        frag.appendChild(node);
+      if (m[0].charCodeAt(0) === 0xE002) {
+        // 目录链接：占位符后面的整行文字作为可点击标签
+        var idx = Epub.linkIndex(m[0]);
+        var nl = text.indexOf('\n', re.lastIndex);
+        var end = nl < 0 ? text.length : nl;
+        var a = document.createElement('a');
+        a.className = 'rb-toc-link';
+        a.href = '#';
+        a.setAttribute('data-chapter', String(idx));
+        a.textContent = text.slice(re.lastIndex, end);
+        frag.appendChild(a);
+        re.lastIndex = end;
+        pos = end;
+      } else {
+        var ids = Epub.imageIds(m[0]);
+        var img = ids.length && S.epubImages[ids[0]];
+        if (img && img.src) {
+          var node = document.createElement('img');
+          node.className = 'rb-inline-image';
+          node.src = img.src;
+          node.alt = '插图';
+          frag.appendChild(node);
+        }
+        pos = re.lastIndex;
       }
-      pos = re.lastIndex;
     }
     if (pos < text.length) appendPlainDisplayText(frag, text.slice(pos));
   }
@@ -830,6 +848,18 @@
     if (isLazy()) { pos.lazy = true; pos.chapter = S.doc.lazy.index; pos.local = r; }
     store.savePosition(S.bookId, pos);
     updateStatus();
+    // 滚到本章末尾自动进入下一章，滚到本章开头自动回到上一章（页模式由 flipPages 处理）
+    if (isLazy() && !isPaged() && !S.lazy.loading &&
+        Date.now() >= (S.lazy.autoFlipGuard || 0)) {
+      var maxY = el.reader.scrollHeight - el.reader.clientHeight;
+      if (S.lazy.index < S.lazy.book.chapters.length - 1 &&
+          maxY > 0 && el.reader.scrollTop >= maxY - 2) {
+        loadLazyChapter(S.lazy.index + 1, 0);
+      } else if (S.lazy.index > 0 && el.reader.scrollTop <= 2) {
+        // 回到上一章末尾，便于反向连读；保护期避免恢复位置时误跳
+        loadLazyChapter(S.lazy.index - 1, 1);
+      }
+    }
   }
 
   /* ==================================================================== 状态栏 */
@@ -2317,6 +2347,14 @@
 
     // 选中文字 → 浮出即时编辑框
     el.paper.addEventListener('mouseup', function () { setTimeout(showQuickEdit, 0); });
+    // EPUB 目录页里的条目：点一下直接跳到对应章节
+    el.paper.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('.rb-toc-link') : null;
+      if (!a || !isLazy()) return;
+      e.preventDefault();
+      var i = Number(a.getAttribute('data-chapter'));
+      if (i >= 0 && i < S.lazy.book.chapters.length) loadLazyChapter(i, 0);
+    });
     el.reader.addEventListener('mousedown', function (e) {
       if (!el.quickEdit.contains(e.target)) el.quickEdit.hidden = true;
     });

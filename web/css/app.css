@@ -616,3 +616,10 @@ kbd {
   display: block; max-width: 100%; height: auto;
   margin: .8em auto; border-radius: 4px;
 }
+
+/* EPUB 合成目录页：整行可点击跳转 */
+.rb-toc-link {
+  color: inherit; text-decoration: underline;
+  text-underline-offset: .18em; cursor: pointer;
+}
+.rb-toc-link:hover { color: var(--accent); }
