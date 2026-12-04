@@ -208,6 +208,9 @@ body {
   position: relative;
   overflow: auto;
   background: var(--rb-bg);
+  /* 流式窗口会在视口上方插入/移除章节：交给 JS 精确补偿 scrollTop，
+     浏览器自带的 scroll anchoring 会再补一次，导致上翻跳进空白区。 */
+  overflow-anchor: none;
   scrollbar-color: color-mix(in srgb, var(--rb-text) 30%, transparent) transparent;
 }
 .reader:focus { outline: none; }

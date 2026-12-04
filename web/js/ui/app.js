@@ -253,9 +253,10 @@
     } else {
       var lo = Math.min.apply(null, keys), hi = Math.max.apply(null, keys);
       if (index < lo) {
+        var keepTop = el.reader.scrollTop;
         el.paper.insertBefore(sec.el, st.sections[lo].el);
-        // 顶部插入不能带着视线一起跳：补偿 scrollTop，当前画面保持原位
-        el.reader.scrollTop += sec.el.offsetHeight;
+        // 顶部插入不能带着视线一起跳：显式补偿 scrollTop，当前画面保持原位
+        el.reader.scrollTop = keepTop + sec.el.offsetHeight;
       } else if (index > hi) {
         el.paper.appendChild(sec.el);
       } else {
